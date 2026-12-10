@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZTE Modem</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1c1f24; --muted: #6b7280; --line: #e4e7ec;
+    --accent: #2563eb; --accent-text: #ffffff; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101217; --card: #181b22; --text: #e6e8ed; --muted: #9199a6; --line: #282d37;
+      --accent: #5b9cf6; --accent-text: #0b1220; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  header .msg { color: var(--muted); font-size: 13px; }
+  .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; color: var(--muted); white-space: nowrap; }
+  .pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+  main { max-width: 1120px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 16px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .card h2 { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .signal { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
+  .signal .big { font-size: 28px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+  .bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 26px; }
+  .bars i { width: 7px; border-radius: 2px; background: var(--line); }
+  .bars i.on { background: var(--accent); }
+  .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .side { display: grid; gap: 16px; }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { background: none; border: 1px solid transparent; color: var(--muted); padding: 3px 10px; border-radius: 6px; text-transform: none; letter-spacing: 0; font-size: 13px; }
+  .tabs button.active { border-color: var(--line); color: var(--text); background: var(--bg); }
+  .list { max-height: 560px; overflow: auto; }
+  .m { padding: 10px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+  .m:first-child { border-top: 0; }
+  .m .who { font-weight: 600; overflow-wrap: anywhere; }
+  .m .when { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .m .body { grid-column: 1 / -1; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .m .foot { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; }
+  .m .foot button { margin-left: auto; }
+  .empty { color: var(--muted); padding: 16px 0; text-align: center; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+  textarea { resize: vertical; min-height: 90px; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button.link { border: 0; background: none; color: var(--muted); padding: 0; font-size: 12px; }
+  button.link:hover { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .row .grow { flex: 1; }
+  .hint { font-size: 12px; color: var(--muted); }
+  pre { margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre:empty { display: none; }
+  .err { color: var(--bad); }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ZTE Modem</h1>
+  <span id="state" class="pill">loading…</span>
+  <span id="stateMsg" class="msg"></span>
+</header>
+
+<main>
+  <section class="cards">
+    <div class="card">
+      <h2>Signal</h2>
+      <div class="signal"><span class="big" id="dbm">—</span><span class="bars" id="bars"></span></div>
+      <dl id="signalInfo"></dl>
+    </div>
+    <div class="card"><h2>Network</h2><dl id="network"></dl></div>
+    <div class="card"><h2>SIM</h2><dl id="sim"></dl></div>
+    <div class="card"><h2>Device</h2><dl id="device"></dl></div>
+  </section>
+
+  <section class="layout">
+    <div class="card">
+      <h2>
+        <span class="tabs">
+          <button data-dir="in" class="active">Inbox</button>
+          <button data-dir="out">Sent</button>
+        </span>
+        <button class="ghost" id="syncBtn" title="Read messages from the SIM now">Sync</button>
+      </h2>
+      <div class="list" id="messages"></div>
+    </div>
+
+    <div class="side">
+      <form class="card" id="sendForm">
+        <h2>Send SMS</h2>
+        <label for="to">To</label>
+        <input id="to" placeholder="+15551234567" autocomplete="off" required>
+        <label for="text">Message</label>
+        <textarea id="text" dir="auto" required></textarea>
+        <div class="row"><span class="hint grow" id="counter">0 characters</span><button id="sendBtn">Send</button></div>
+        <pre id="sendOut"></pre>
+      </form>
+
+      <form class="card" id="ussdForm">
+        <h2>USSD</h2>
+        <div class="row" style="margin-top:0">
+          <input class="grow" id="ussd" placeholder="*123#" autocomplete="off" required>
+          <button id="ussdBtn">Run</button>
+          <button type="button" class="ghost" id="ussdCancel">Cancel</button>
+        </div>
+        <pre id="ussdOut" dir="auto"></pre>
+      </form>
+
+      <form class="card" id="atForm">
+        <h2>AT console</h2>
+        <div class="row" style="margin-top:0">
+          <input class="grow" id="at" placeholder="AT+CSQ" autocomplete="off" spellcheck="false" required>
+          <button id="atBtn">Send</button>
+        </div>
+        <pre id="atOut"></pre>
+      </form>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let token = localStorage.getItem("zteModemToken") || "";
+let direction = "in";
+
+async function api(path, opts = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(path, { ...opts, headers });
+  if (res.status === 401) {
+    token = prompt("API token") || "";
+    localStorage.setItem("zteModemToken", token);
+    throw new Error("unauthorized");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dl = (pairs) => pairs.map(([k, v]) =>
+  `<dt>${esc(k)}</dt><dd>${v === null || v === undefined || v === "" ? '<span class="muted">—</span>' : esc(v)}</dd>`).join("");
+const when = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return isNaN(d) ? iso : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+};
+
+const STATE_CLASS = { connected: "ok", switching: "warn", connecting: "warn", starting: "warn" };
+
+function renderStatus(s) {
+  const st = s.service || {};
+  const pill = $("#state");
+  pill.textContent = (st.state || "unknown").replace("_", " ");
+  pill.className = "pill " + (STATE_CLASS[st.state] || "bad");
+  $("#stateMsg").textContent = st.message || "";
+
+  const net = s.network || {}, sig = net.signal || {}, sim = s.sim || {}, dev = s.device || {};
+  $("#dbm").textContent = sig.dbm != null ? `${sig.dbm} dBm` : "—";
+  $("#bars").innerHTML = [1, 2, 3, 4].map((n) => `<i class="${(sig.bars || 0) >= n ? "on" : ""}" style="height:${n * 25}%"></i>`).join("");
+  $("#signalInfo").innerHTML = dl([["CSQ", sig.csq], ["Updated", s.updated_at ? new Date(s.updated_at).toLocaleTimeString() : null]]);
+  $("#network").innerHTML = dl([
+    ["Operator", net.operator && net.operator_code ? `${net.operator} (${net.operator_code})` : net.operator || net.operator_code],
+    ["Registration", net.registration],
+    ["Technology", net.technology],
+    ["Data", net.data ? `${net.data.registration}${net.data.attached ? ", attached" : ""}` : null],
+    ["Cell", net.cell_id ? `LAC ${net.lac} · CI ${net.cell_id}` : null],
+  ]);
+  const storage = s.sms_storage ? `${s.sms_storage.used} / ${s.sms_storage.total}` : null;
+  $("#sim").innerHTML = dl([["State", sim.state], ["Number", sim.number], ["IMSI", sim.imsi], ["ICCID", sim.iccid], ["SMS on SIM", storage]]);
+  $("#device").innerHTML = dl([["Model", [dev.manufacturer, dev.model].filter(Boolean).join(" ")], ["Firmware", dev.firmware], ["IMEI", dev.imei], ["USB", dev.usb_id ? `${dev.usb_id} · if ${dev.at_interface}` : null]]);
+}
+
+async function loadStatus() {
+  try { renderStatus(await api("/api/status")); }
+  catch (e) { $("#state").textContent = "offline"; $("#state").className = "pill bad"; $("#stateMsg").textContent = e.message; }
+}
+
+async function loadMessages() {
+  const box = $("#messages");
+  try {
+    const { messages } = await api(`/api/messages?direction=${direction}`);
+    if (!messages.length) { box.innerHTML = `<div class="empty">${direction === "in" ? "No received messages" : "Nothing sent yet"}</div>`; return; }
+    box.innerHTML = messages.map((m) => {
+      const bits = [];
+      if (m.total_parts > 1) bits.push(m.complete ? `${m.total_parts} parts` : `part ${m.parts} of ${m.total_parts} received`);
+      if (m.direction === "out") bits.push(m.status);
+      if (m.on_sim) bits.push("on SIM");
+      return `<div class="m">
+        <span class="who">${esc(m.direction === "in" ? m.number : "To " + m.number)}</span>
+        <span class="when">${esc(when(m.timestamp || m.stored_at))}</span>
+        <div class="body" dir="auto">${esc(m.text)}</div>
+        <div class="foot"><span>${esc(bits.join(" · "))}</span><button class="link" data-del="${m.id}">Delete</button></div>
+      </div>`;
+    }).join("");
+  } catch (e) { box.innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
+}
+
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
+  direction = b.dataset.dir;
+  loadMessages();
+}));
+
+$("#messages").addEventListener("click", async (e) => {
+  const id = e.target.dataset.del;
+  if (!id || !confirm("Delete this message here and from the SIM?")) return;
+  try { await api(`/api/messages/${id}`, { method: "DELETE" }); } catch (err) { alert(err.message); }
+  loadMessages(); loadStatus();
+});
+
+$("#syncBtn").addEventListener("click", async (e) => {
+  e.target.disabled = true;
+  try { await api("/api/messages/sync", { method: "POST" }); } catch (err) { alert(err.message); }
+  e.target.disabled = false;
+  loadMessages();
+});
+
+// Character counter mirrors the server's GSM 7-bit / UCS-2 split.
+const GSM = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+const GSM_EXT = "\f^{}\\[~]|€";
+function countParts(text) {
+  let septets = 0, gsm = true;
+  for (const ch of text) {
+    if (GSM.includes(ch)) septets += 1;
+    else if (GSM_EXT.includes(ch)) septets += 2;
+    else { gsm = false; break; }
+  }
+  if (gsm) return { enc: "GSM 7-bit", n: septets, parts: septets <= 160 ? 1 : Math.ceil(septets / 153) };
+  const units = text.length; // UTF-16 code units
+  return { enc: "Unicode", n: units, parts: units <= 70 ? 1 : Math.ceil(units / 67) };
+}
+$("#text").addEventListener("input", () => {
+  const t = $("#text").value, c = countParts(t);
+  $("#counter").textContent = t ? `${c.n} chars · ${c.enc} · ${c.parts} SMS` : "0 characters";
+});
+
+$("#sendForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const to = $("#to").value.trim(), text = $("#text").value;
+  const parts = countParts(text).parts;
+  if (!confirm(`Send ${parts} SMS to ${to}?`)) return;
+  $("#sendBtn").disabled = true; $("#sendOut").textContent = "Sending…";
+  try {
+    await api("/api/messages", { method: "POST", body: JSON.stringify({ to, text }) });
+    $("#sendOut").textContent = "Sent."; $("#text").value = ""; $("#text").dispatchEvent(new Event("input"));
+    if (direction === "out") loadMessages();
+  } catch (err) { $("#sendOut").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  $("#sendBtn").disabled = false;
+});
+
+$("#ussdForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#ussdBtn").disabled = true; $("#ussdOut").textContent = "Waiting for the network…";
+  try {
+    const r = await api("/api/ussd", { method: "POST", body: JSON.stringify({ code: $("#ussd").value.trim() }) });
+    $("#ussdOut").textContent = r.text + (r.session_open ? "\n\n(Menu open: type a reply and press Run)" : "");
+    $("#ussd").value = "";
+  } catch (err) { $("#ussdOut").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+  $("#ussdBtn").disabled = false;
+});
+$("#ussdCancel").addEventListener("click", async () => {
+  try { await api("/api/ussd/cancel", { method: "POST" }); $("#ussdOut").textContent = "Session cancelled."; }
+  catch (err) { $("#ussdOut").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+});
+
+$("#atForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const cmd = $("#at").value.trim();
+  $("#atBtn").disabled = true;
+  try {
+    const r = await api("/api/at", { method: "POST", body: JSON.stringify({ command: cmd }) });
+    $("#atOut").textContent = `> ${cmd}\n${[...r.lines, r.final].join("\n")}\n\n` + $("#atOut").textContent;
+  } catch (err) { $("#atOut").textContent = `> ${cmd}\n! ${err.message}\n\n` + $("#atOut").textContent; }
+  $("#atBtn").disabled = false;
+});
+
+loadStatus(); loadMessages();
+setInterval(loadStatus, 10000);
+setInterval(loadMessages, 20000);
+</script>
+</body>
+</html>
