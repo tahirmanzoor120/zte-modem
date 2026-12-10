@@ -25,6 +25,19 @@ _ALWAYS_URC = {"+CMTI", "+CDSI", "+CMT", "+CDS", "+CBM", "+CUSD", "+CLIP", "+CRI
 _PREFIX_RE = re.compile(r"^([+^][A-Za-z0-9]+)\s*:")
 
 
+_REDACT = [
+    (re.compile(r'(AT\+CUSD=1,")[^"]*', re.I), r"\1…"),  # USSD codes and menu replies (may be PINs)
+    (re.compile(r'(AT\$QCPDPP=\d+,\d+,").*', re.I), r'\1…"'),  # APN password / username
+]
+
+
+def redact(cmd):
+    """Hide secrets in commands before they are logged."""
+    for pattern, repl in _REDACT:
+        cmd = pattern.sub(repl, cmd)
+    return cmd
+
+
 def is_urc(line, cmd):
     """Decide whether a line is unsolicited, given the command currently awaiting a reply (or None)."""
     if line == "RING":
@@ -73,6 +86,7 @@ class ATChannel:
         self._lock = threading.Lock()
         self._resp, self._urc = queue.Queue(), queue.Queue()
         self._current = None
+        self._timeouts = 0
         self._stopping = threading.Event()
         threading.Thread(target=self._reader, name="at-reader", daemon=True).start()
         threading.Thread(target=self._urc_loop, name="at-urc", daemon=True).start()
@@ -112,7 +126,7 @@ class ATChannel:
     def _dispatch(self, line):
         cmd = self._current
         if cmd is None or is_urc(line, cmd):
-            log.debug("URC %s", line)
+            log.debug("URC %s", "+CUSD: (reply hidden)" if line.startswith("+CUSD:") else line)
             self._urc.put(line)
         else:
             self._resp.put(line)
@@ -128,6 +142,13 @@ class ATChannel:
                 log.exception("URC handler failed for %r", line)
 
     # ------------------------------------------------------------ commands
+    MAX_SILENT_TIMEOUTS = 2  # consecutive unanswered commands before the port is declared wedged
+
+    def _mark_wedged(self):
+        log.warning("AT port stopped responding; dropping it so the service reconnects")
+        self.alive = False
+        self._stopping.set()
+
     def command(self, cmd, timeout=10.0, data=None):
         """Send one AT command and collect its response. `data` answers a '> ' prompt (AT+CMGS)."""
         with self._lock:
@@ -140,7 +161,7 @@ class ATChannel:
                     break
             self._current = cmd
             try:
-                log.debug(">> %s", cmd)
+                log.debug(">> %s", redact(cmd))
                 self.port.write((cmd + "\r").encode())
                 lines, deadline = [], time.monotonic() + timeout
                 while True:
@@ -150,7 +171,12 @@ class ATChannel:
                     except queue.Empty:
                         if data is not None:
                             self.port.write(b"\x1b")  # abort a pending prompt
-                        raise ATTimeout(f"no response to {cmd} within {timeout:.0f}s") from None
+                        # The MF190 can wedge one interface completely: every command times out.
+                        self._timeouts += 1
+                        if self._timeouts >= self.MAX_SILENT_TIMEOUTS:
+                            self._mark_wedged()
+                        raise ATTimeout(f"no response to {redact(cmd)} within {timeout:.0f}s") from None
+                    self._timeouts = 0
                     if item is _DEAD:
                         raise ModemGone("modem connection lost")
                     if item is _PROMPT:
@@ -159,7 +185,10 @@ class ATChannel:
                     if item == cmd:  # echo
                         continue
                     if item in _FINAL_OK or item in _FINAL_ERROR or item.startswith(_ERROR_PREFIXES):
-                        log.debug("<< %s %s", lines, item)
+                        if cmd.upper().startswith(("AT+CMGL", "AT+CMGR")):
+                            log.debug("<< (%d line(s) of SMS data hidden) %s", len(lines), item)
+                        else:
+                            log.debug("<< %s %s", lines, item)
                         return ATResult(cmd, lines, item)
                     lines.append(item)
             finally:

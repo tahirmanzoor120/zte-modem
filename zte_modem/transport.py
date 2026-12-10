@@ -60,6 +60,11 @@ class UsbAtPort:
             raise ValueError(f"interface {iface} has no bulk endpoint pair")
         usb.util.claim_interface(dev, iface)
         self._released = False
+        for ep in (self.ep_in, self.ep_out):  # recover from a transfer left stalled by an earlier session
+            try:
+                dev.clear_halt(ep)
+            except usb.core.USBError:
+                pass
 
     def read(self, timeout_ms=200):
         try:

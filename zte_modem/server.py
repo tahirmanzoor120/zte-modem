@@ -43,14 +43,17 @@ class Handler(BaseHTTPRequestHandler):
     def _send(self, code, payload=None, body=None, ctype="application/json; charset=utf-8"):
         if body is None:
             body = json.dumps(payload, ensure_ascii=False, indent=2).encode()
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            log.debug("client went away before the response was sent")
 
     def _error(self, code, message):
         self._send(code, {"error": message})
@@ -149,6 +152,29 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, svc.ussd(str(body.get("code", ""))))
         if method == "POST" and path == "/api/ussd/cancel":
             return self._send(200, svc.ussd_cancel())
+        if method == "GET" and path == "/api/settings":
+            return self._send(200, svc.get_settings())
+        if method == "POST" and path == "/api/settings/apn":
+            b = self._json_body()
+            return self._send(200, svc.set_apn(str(b.get("apn", "")), str(b.get("type", "IP")), str(b.get("auth", "none")),
+                                               str(b.get("username", "")), str(b.get("password", ""))))
+        if method == "POST" and path == "/api/settings/network-mode":
+            return self._send(200, svc.set_network_mode(str(self._json_body().get("mode", ""))))
+        if method == "POST" and path == "/api/settings/radio":
+            return self._send(200, svc.set_radio(bool(self._json_body().get("on"))))
+        if method == "POST" and path == "/api/settings/smsc":
+            return self._send(200, svc.set_smsc(str(self._json_body().get("number", ""))))
+        if method == "POST" and path == "/api/settings/usb-mode":
+            return self._send(200, svc.set_usb_mode(bool(self._json_body().get("cd_enabled"))))
+        if method == "POST" and path == "/api/network/scan":
+            return self._send(200, svc.scan_networks())
+        if method == "POST" and path == "/api/network/select":
+            b = self._json_body()
+            return self._send(200, svc.select_operator(b.get("plmn"), b.get("act")))
+        if method == "POST" and path == "/api/device/reboot":
+            return self._send(202, svc.reboot())
+        if method == "POST" and path == "/api/data/test":
+            return self._send(200, svc.test_data())
         if method == "POST" and path == "/api/at":
             body = self._json_body()
             return self._send(200, svc.raw_at(str(body.get("command", ""))))

@@ -6,135 +6,564 @@
 <title>ZTE Modem</title>
 <style>
   :root {
-    --bg: #f5f6f8; --card: #ffffff; --text: #1c1f24; --muted: #6b7280; --line: #e4e7ec;
-    --accent: #2563eb; --accent-text: #ffffff; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+    --bg: #f3f4f7; --surface: #ffffff; --surface-2: #f6f7f9; --text: #15171c; --muted: #6b7280; --faint: #a0a6b1;
+    --line: #e5e7eb; --accent: #2563eb; --accent-soft: rgba(37, 99, 235, .10); --on-accent: #ffffff;
+    --ok: #16a34a; --ok-soft: rgba(22, 163, 74, .12); --warn: #d97706; --warn-soft: rgba(217, 119, 6, .12);
+    --bad: #dc2626; --bad-soft: rgba(220, 38, 38, .10); --tip-bg: #15171c; --tip-fg: #ffffff;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .06);
+    --radius: 14px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #101217; --card: #181b22; --text: #e6e8ed; --muted: #9199a6; --line: #282d37;
-      --accent: #5b9cf6; --accent-text: #0b1220; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171;
+      --bg: #0d0f14; --surface: #151820; --surface-2: #1b1f28; --text: #e8eaef; --muted: #9aa2b1; --faint: #646c7a;
+      --line: #252a34; --accent: #5b9cf6; --accent-soft: rgba(91, 156, 246, .14); --on-accent: #0b1220;
+      --ok: #4ade80; --ok-soft: rgba(74, 222, 128, .12); --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .12);
+      --bad: #f87171; --bad-soft: rgba(248, 113, 113, .12); --tip-bg: #e8eaef; --tip-fg: #15171c;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3);
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
-  header h1 { font-size: 16px; font-weight: 600; margin: 0; }
-  header .msg { color: var(--muted); font-size: 13px; }
-  .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid currentColor; color: var(--muted); white-space: nowrap; }
-  .pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
-  main { max-width: 1120px; margin: 0 auto; padding: 20px 24px 40px; display: grid; gap: 16px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
-  .card h2 { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
-  dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .signal { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 10px; }
-  .signal .big { font-size: 28px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
-  .bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 26px; }
-  .bars i { width: 7px; border-radius: 2px; background: var(--line); }
-  .bars i.on { background: var(--accent); }
-  .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
-  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
-  .side { display: grid; gap: 16px; }
-  .tabs { display: flex; gap: 4px; }
-  .tabs button { background: none; border: 1px solid transparent; color: var(--muted); padding: 3px 10px; border-radius: 6px; text-transform: none; letter-spacing: 0; font-size: 13px; }
-  .tabs button.active { border-color: var(--line); color: var(--text); background: var(--bg); }
-  .list { max-height: 560px; overflow: auto; }
-  .m { padding: 10px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
-  .m:first-child { border-top: 0; }
-  .m .who { font-weight: 600; overflow-wrap: anywhere; }
-  .m .when { color: var(--muted); font-size: 12px; white-space: nowrap; }
-  .m .body { grid-column: 1 / -1; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .m .foot { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; }
-  .m .foot button { margin-left: auto; }
-  .empty { color: var(--muted); padding: 16px 0; text-align: center; }
-  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
-  input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
-  textarea { resize: vertical; min-height: 90px; }
-  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); cursor: pointer; }
-  button.ghost { background: transparent; color: var(--accent); }
-  button.link { border: 0; background: none; color: var(--muted); padding: 0; font-size: 12px; }
-  button.link:hover { color: var(--bad); }
-  button:disabled { opacity: .5; cursor: default; }
-  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
-  .row .grow { flex: 1; }
-  .hint { font-size: 12px; color: var(--muted); }
-  pre { margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  pre:empty { display: none; }
-  .err { color: var(--bad); }
-  .muted { color: var(--muted); }
+  html, body { margin: 0; }
+  body { font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- header ---------- */
+  .topbar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(1.6) blur(12px); border-bottom: 1px solid var(--line); }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 60px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.01em; }
+  .brand .logo { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+  .brand .logo svg { width: 17px; height: 17px; }
+  .conn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--muted); padding: 3px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .conn.ok .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .conn.warn .dot { background: var(--warn); animation: pulse 1.2s infinite; }
+  .conn.bad .dot { background: var(--bad); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  nav.tabs { display: flex; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; }
+  nav.tabs a { display: flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 500; white-space: nowrap; }
+  nav.tabs a svg { width: 16px; height: 16px; }
+  nav.tabs a:hover { color: var(--text); }
+  nav.tabs a.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  .mini { justify-self: end; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  @media (max-width: 1120px) { nav.tabs a { padding: 6px 11px; } .mini > span:first-child { display: none; } }
+  @media (max-width: 920px) {
+    .bar { grid-template-columns: 1fr auto; height: auto; padding: 10px 0; }
+    nav.tabs { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+    nav.tabs a span { display: none; }
+  }
+
+  /* ---------- shared ---------- */
+  main.wrap { padding-top: 24px; padding-bottom: 48px; }
+  a.btn { color: var(--text); text-decoration: none; }
+  .tab { display: none; animation: fade .18s ease; }
+  .tab.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card-h { display: flex; align-items: center; gap: 10px; padding: 16px 20px 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .card-h svg { color: var(--faint); }
+  .card-b { padding: 14px 20px 20px; }
+  .muted { color: var(--muted); } .faint { color: var(--faint); }
+  .mono { font-family: var(--mono); font-size: 13px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); font-weight: 500; }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.icon { width: 34px; padding: 0; }
+  .btn.danger { color: var(--bad); flex: none; }
+  .btn.danger:hover { background: var(--bad-soft); border-color: var(--bad); }
+  .btn svg.i { width: 16px; height: 16px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+  .chip svg { width: 14px; height: 14px; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .chip.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+    background: var(--tip-bg); color: var(--tip-fg); font-size: 12px; font-weight: 500; line-height: 1.3;
+    padding: 6px 9px; border-radius: 7px; white-space: pre; pointer-events: none; z-index: 30; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  }
+  [data-tip-pos="below"]:hover::after { bottom: auto; top: calc(100% + 8px); }
+
+  /* signal bars */
+  svg.sig { display: block; }
+  svg.sig rect { fill: var(--line); transition: fill .3s; }
+  svg.sig.l1 rect.on { fill: var(--bad); }
+  svg.sig.l2 rect.on { fill: var(--warn); }
+  svg.sig.l3 rect.on, svg.sig.l4 rect.on { fill: var(--ok); }
+  .gen { display: inline-grid; place-items: center; min-width: 30px; height: 20px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .02em; color: #fff; background: #64748b; }
+  .gen.g3 { background: #0d9488; } .gen.g3p { background: #059669; } .gen.g4 { background: #7c3aed; }
+  .gen.lg { height: 30px; min-width: 46px; font-size: 15px; border-radius: 8px; }
+
+  /* ---------- dashboard ---------- */
+  .hero { display: grid; grid-template-columns: auto 1fr auto; gap: 32px; align-items: center; padding: 28px 32px; }
+  .hero-signal { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: default; }
+  .hero-signal .q { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .net-name { display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .net-sub { margin-top: 6px; color: var(--muted); font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .cell { display: grid; gap: 10px; padding-left: 28px; border-left: 1px solid var(--line); min-width: 170px; }
+  .stat .k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .stat .v { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .offline { display: flex; align-items: center; gap: 18px; }
+  .offline .ic { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--surface-2); color: var(--faint); }
+  .offline .ic svg { width: 28px; height: 28px; }
+  .offline.warn .ic { color: var(--warn); animation: pulse 1.4s infinite; }
+  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; gap: 20px; padding: 22px; } .cell { border-left: 0; padding-left: 0; grid-template-columns: 1fr 1fr; } }
+
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .simcard { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+  .simart { width: 54px; height: 68px; flex: none; position: relative; border-radius: 6px 18px 6px 6px; background: linear-gradient(145deg, #3b82f6, #1d4ed8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+  .simart::after { content: ""; position: absolute; left: 12px; right: 12px; top: 22px; height: 26px; border-radius: 4px; background: linear-gradient(135deg, #fde68a, #d4a017); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .simart.off { background: linear-gradient(145deg, #9ca3af, #6b7280); }
+  .devart { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+  .devart svg { width: 26px; height: 26px; }
+  .title-lg { font-size: 17px; font-weight: 650; }
+  .rows { display: grid; gap: 0; }
+  .rows > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .rows > div > span:first-child { color: var(--muted); }
+  .rows > div > span:last-child { font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+  .meter { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 8px; border: 1px solid var(--line); }
+  .meter i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .4s; }
+  .meter.hi i { background: var(--warn); } .meter.full i { background: var(--bad); }
+  .bignums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .bignum { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); }
+  .bignum b { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bignum span { font-size: 12px; color: var(--muted); }
+  .preview { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 14px; }
+  .preview .from { font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+  .preview .from span { font-weight: 400; font-size: 12px; color: var(--faint); }
+  .preview p { margin: 4px 0 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .updated { margin-top: 12px; text-align: center; font-size: 12px; color: var(--faint); }
+
+  /* ---------- messages ---------- */
+  .chat { display: grid; grid-template-columns: 320px 1fr; height: calc(100vh - 140px); min-height: 520px; overflow: hidden; }
+  .convos { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .convos-h { display: flex; gap: 8px; padding: 14px; border-bottom: 1px solid var(--line); }
+  .search { flex: 1; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); color: var(--faint); }
+  .search input { border: 0; outline: 0; background: none; width: 100%; color: var(--text); }
+  .clist { overflow-y: auto; flex: 1; padding: 6px; }
+  .citem { display: grid; grid-template-columns: 40px 1fr auto; gap: 2px 12px; align-items: center; padding: 10px; border-radius: 10px; cursor: pointer; }
+  .citem:hover { background: var(--surface-2); }
+  .citem.active { background: var(--accent-soft); }
+  .citem .av { grid-row: span 2; }
+  .citem .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .citem .tm { font-size: 12px; color: var(--faint); }
+  .citem .pv { grid-column: 2 / -1; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 15px; }
+  .av svg { width: 20px; height: 20px; }
+  .thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .thread-h { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); min-height: 64px; }
+  .thread-h .who { flex: 1; min-width: 0; }
+  .thread-h .who b { display: block; font-size: 15px; }
+  .thread-h .who span { font-size: 12px; color: var(--muted); }
+  .thread-h input { flex: 1; height: 36px; border: 1px solid var(--line); border-radius: 9px; padding: 0 12px; background: var(--surface-2); outline: none; }
+  .thread-h input:focus { border-color: var(--accent); }
+  .tbody { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 4px; }
+  .day { align-self: center; font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 6px; }
+  .bub-row { display: flex; align-items: flex-end; gap: 6px; max-width: 76%; }
+  .bub-row.out { align-self: flex-end; flex-direction: row-reverse; }
+  .bub { padding: 9px 13px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+  .bub-row.in .bub { border-bottom-left-radius: 6px; }
+  .bub-row.out .bub { background: var(--accent); color: var(--on-accent); border-color: var(--accent); border-bottom-right-radius: 6px; }
+  .bub-row.out.failed .bub { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+  .bub .meta { display: block; margin-top: 3px; font-size: 11px; opacity: .65; text-align: right; }
+  .bub-row .del { opacity: 0; border: 0; background: none; color: var(--faint); padding: 4px; border-radius: 6px; }
+  .bub-row:hover .del { opacity: 1; }
+  .bub-row .del:hover { color: var(--bad); background: var(--bad-soft); }
+  .composer { display: flex; align-items: flex-end; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .composer .box { flex: 1; border: 1px solid var(--line); border-radius: 20px; background: var(--surface-2); padding: 8px 14px; }
+  .composer .box:focus-within { border-color: var(--accent); }
+  .composer textarea { width: 100%; border: 0; outline: 0; background: none; resize: none; max-height: 160px; line-height: 1.4; display: block; }
+  .composer .cnt { font-size: 11px; color: var(--faint); margin-top: 2px; }
+  .composer .send { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; flex: none; }
+  .composer .send:disabled { opacity: .4; cursor: default; }
+  .noreply { padding: 14px; text-align: center; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+  .empty { margin: auto; text-align: center; color: var(--muted); padding: 24px; }
+  .empty .ic { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px; display: grid; place-items: center; background: var(--surface-2); color: var(--faint); }
+  .empty .ic svg { width: 30px; height: 30px; }
+  .empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+  @media (max-width: 760px) { .chat { grid-template-columns: 1fr; } .convos { display: none; } .chat.list-mode .convos { display: flex; } .chat.list-mode .thread { display: none; } }
+
+  /* ---------- USSD phone ---------- */
+  .ussd { display: grid; grid-template-columns: auto minmax(0, 360px); justify-content: center; gap: 32px; align-items: start; }
+  @media (max-width: 860px) { .ussd { grid-template-columns: 1fr; justify-items: center; } }
+  .phone { width: 340px; padding: 12px; border-radius: 52px; background: linear-gradient(160deg, #2a2d34, #111317); box-shadow: 0 0 0 2px #3a3e47, 0 30px 60px -20px rgba(0,0,0,.45); }
+  .screen { position: relative; height: 700px; border-radius: 42px; overflow: hidden; background: radial-gradient(120% 70% at 50% 0%, #1c2433 0%, #0b0d12 60%); color: #f2f4f8; display: flex; flex-direction: column; padding: 14px 26px 26px; user-select: none; }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 96px; height: 28px; border-radius: 20px; background: #000; }
+  .sbar { display: flex; justify-content: space-between; align-items: center; height: 30px; padding: 0 6px; font-size: 13px; font-weight: 600; }
+  .sbar .r { display: flex; align-items: center; gap: 6px; }
+  .sbar > span:first-child { min-width: 64px; padding-left: 8px; }
+  .carrier { text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .04em; opacity: .55; margin-top: 10px; }
+  .sbar .op { font-size: 11px; font-weight: 600; opacity: .8; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sbar svg.sig rect { fill: rgba(255,255,255,.25); }
+  .sbar svg.sig rect.on { fill: #fff; }
+  .sbar .gen { height: 15px; min-width: 0; font-size: 9px; padding: 0 4px; border-radius: 4px; background: rgba(255,255,255,.2); }
+  /* The display area takes whatever the keypad leaves and never spills over the status bar:
+     a long USSD menu scrolls inside its dialog instead. */
+  .pscreen { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 0; overflow: hidden; padding-top: 14px; }
+  #dialog { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
+  .dialog { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 12px 16px; font-size: 14px; line-height: 1.45; min-height: 0; overflow-y: auto; overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 8px; animation: fade .2s ease; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+  .dialog.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
+  .dialog .lbl { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .55; margin-bottom: 4px; }
+  .dialog.err { border-color: rgba(248,113,113,.4); background: rgba(248,113,113,.1); }
+  .dialog.err .lbl { color: #fca5a5; opacity: 1; }
+  .dialog .busy { display: inline-flex; gap: 4px; margin-left: 4px; } .dialog .busy i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: pulse 1s infinite; }
+  .dialog .busy i:nth-child(2) { animation-delay: .2s; } .dialog .busy i:nth-child(3) { animation-delay: .4s; }
+  .hint { flex: none; text-align: center; font-size: 12px; opacity: .5; min-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .number { flex: none; height: 52px; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 300; letter-spacing: .04em; white-space: nowrap; overflow: hidden; }
+  .number .ph { font-size: 15px; font-weight: 400; opacity: .35; letter-spacing: 0; }
+  .keys { display: grid; grid-template-columns: repeat(3, 74px); justify-content: center; gap: 14px 22px; margin-top: 10px; }
+  .key { width: 74px; height: 74px; border-radius: 50%; border: 0; background: rgba(255,255,255,.13); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: background .12s, transform .08s, width .2s, height .2s; }
+  /* Compact dialer while a USSD reply is on screen, so the message gets the room. */
+  .screen.has-dialog .carrier { display: none; }
+  .screen.has-dialog .keys { grid-template-columns: repeat(3, 58px); gap: 8px 30px; margin-top: 6px; }
+  .screen.has-dialog .key { width: 58px; height: 58px; }
+  .screen.has-dialog .key b { font-size: 24px; }
+  .screen.has-dialog .key.sym b { font-size: 26px; }
+  .screen.has-dialog .key small { font-size: 8px; min-height: 9px; }
+  .screen.has-dialog .key.call svg, .screen.has-dialog .key.end svg { width: 24px; height: 24px; }
+  .screen.has-dialog .key.ghost svg { width: 24px; height: 24px; }
+  .screen.has-dialog .number { height: 40px; font-size: 26px; }
+  .key:hover { background: rgba(255,255,255,.2); }
+  .key:active, .key.pressed { background: rgba(255,255,255,.38); transform: scale(.96); }
+  .key b { font-size: 30px; font-weight: 400; line-height: 1; }
+  .key small { font-size: 9px; font-weight: 700; letter-spacing: .18em; opacity: .7; margin-top: 2px; min-height: 11px; }
+  .key.sym b { font-size: 34px; }
+  .key.call { background: #22c55e; } .key.call:hover { background: #16a34a; }
+  .key.end { background: #ef4444; } .key.end:hover { background: #dc2626; }
+  .key.end svg { transform: rotate(135deg); }
+  .key.call svg, .key.end svg { width: 30px; height: 30px; fill: #fff; stroke: none; }
+  .key.ghost { background: none; } .key.ghost:hover { background: rgba(255,255,255,.08); }
+  .key.ghost svg { width: 28px; height: 28px; }
+  .key:disabled { opacity: .35; cursor: default; }
+  .key.call.busy { animation: pulse 1s infinite; }
+  .side-sec + .side-sec { border-top: 1px solid var(--line); }
+  .codes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .code { font-family: var(--mono); font-size: 13px; height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); }
+  .code:hover { border-color: var(--accent); color: var(--accent); }
+  kbd { font-family: var(--mono); font-size: 12px; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--surface-2); }
+  .kb { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+  .note { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .note a { color: var(--accent); }
+
+  /* ---------- AT console ---------- */
+  .term { --t-bg: #0b0e14; --t-fg: #c9d1d9; --t-dim: #6e7681; --t-cmd: #79c0ff; --t-ok: #3fb950; --t-err: #f85149; --t-warn: #d29922; --t-line: #1f242d;
+    background: var(--t-bg); color: var(--t-fg); border-radius: var(--radius); overflow: hidden; border: 1px solid #1f242d; box-shadow: 0 20px 50px -24px rgba(0,0,0,.5);
+    display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 480px; font-family: var(--mono); font-size: 13px; }
+  .term-h { display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: #11151c; border-bottom: 1px solid var(--t-line); }
+  .lights { display: flex; gap: 7px; } .lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+  .term-h .t { flex: 1; text-align: center; color: var(--t-dim); font-size: 12px; }
+  .term-h button { background: none; border: 1px solid var(--t-line); color: var(--t-dim); border-radius: 6px; height: 26px; padding: 0 10px; font: 12px var(--mono); }
+  .term-h button:hover { color: var(--t-fg); border-color: var(--t-dim); }
+  .qcmds { display: flex; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--t-line); overflow-x: auto; }
+  .qcmds button { flex: none; background: #161b22; border: 1px solid var(--t-line); color: var(--t-cmd); border-radius: 6px; height: 26px; padding: 0 10px; font: 12px var(--mono); }
+  .qcmds button:hover { border-color: var(--t-cmd); }
+  .tout { flex: 1; overflow-y: auto; padding: 14px 16px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+  .tout .c { color: var(--t-cmd); margin-top: 8px; } .tout .c::before { content: "❯ "; color: var(--t-ok); }
+  .tout .c .ms { color: var(--t-dim); float: right; font-size: 11px; }
+  .tout .ok { color: var(--t-ok); font-weight: 600; } .tout .err { color: var(--t-err); font-weight: 600; }
+  .tout .dim { color: var(--t-dim); } .tout .banner { color: var(--t-dim); border-left: 2px solid var(--t-line); padding-left: 10px; margin-bottom: 6px; }
+  .tout .banner b { color: var(--t-fg); font-weight: 600; }
+  .tin { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--t-line); background: #0d1117; }
+  .tin .p { color: var(--t-ok); font-weight: 700; }
+  .tin input { flex: 1; background: none; border: 0; outline: 0; color: var(--t-fg); font: 14px var(--mono); caret-color: var(--t-ok); }
+  .tin input::placeholder { color: var(--t-dim); }
+  .tin .run { color: var(--t-dim); font-size: 11px; }
+
+  /* ---------- settings ---------- */
+  a.chip { text-decoration: none; }
+  a.chip:hover { border-color: var(--accent); color: var(--accent); }
+  .settings { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .settings .col { display: grid; gap: 16px; }
+  @media (max-width: 960px) { .settings { grid-template-columns: 1fr; } }
+  .card-h .sub { margin-left: auto; font-weight: 500; }
+  .lead { font-size: 13px; color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
+  .state { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 18px; }
+  .state .ic { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--surface); color: var(--faint); border: 1px solid var(--line); flex: none; }
+  .state.on .ic { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .state b { display: block; font-size: 15px; }
+  .state span { font-size: 13px; color: var(--muted); }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  .form .full { grid-column: 1 / -1; }
+  .field { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .field input, .field select { height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 400; outline: none; width: 100%; }
+  .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field small { font-weight: 400; color: var(--faint); }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .result { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .result.ok { background: var(--ok-soft); color: var(--ok); } .result.bad { background: var(--bad-soft); color: var(--bad); }
+  .result.busy { background: var(--surface-2); color: var(--muted); }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface); }
+  .opt:hover { border-color: var(--faint); }
+  .opt .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
+  .opt.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .opt.sel .radio { border-color: var(--accent); } .opt.sel .radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .opt b { display: block; font-weight: 600; } .opt span.d { font-size: 12px; color: var(--muted); }
+  .opt .gens { display: flex; gap: 4px; }
+  .nets { display: grid; gap: 8px; margin-top: 14px; }
+  .net { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 11px; border: 1px solid var(--line); }
+  .net b { display: block; } .net span.p { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .net.forbidden { opacity: .6; }
+  .scanning { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 14px; border-radius: 11px; background: var(--surface-2); color: var(--muted); font-size: 13px; }
+  .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; padding-top: 2px; }
+  .row b { display: block; font-weight: 600; } .row .d { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .switch { position: relative; width: 46px; height: 28px; border-radius: 99px; border: 0; background: var(--line); flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
+  .switch.on { background: var(--ok); } .switch.on::after { left: 21px; }
+  .switch:disabled { opacity: .5; }
+  .inline { display: flex; gap: 8px; margin-top: 8px; } .inline .field { flex: 1; }
+  .skeleton { height: 120px; border-radius: 12px; background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: sk 1.2s infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+
+  /* ---------- toasts ---------- */
+  #toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 50; }
+  .toast { padding: 10px 14px; border-radius: 10px; background: var(--tip-bg); color: var(--tip-fg); font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.2); animation: fade .2s; max-width: 380px; }
+  .toast.bad { background: var(--bad); color: #fff; }
 </style>
 </head>
 <body>
-<header>
-  <h1>ZTE Modem</h1>
-  <span id="state" class="pill">loading…</span>
-  <span id="stateMsg" class="msg"></span>
+<header class="topbar">
+  <div class="wrap bar">
+    <div class="brand">
+      <span class="logo" data-icon="usb"></span>
+      <span>ZTE Modem</span>
+      <span class="conn" id="conn"><i class="dot"></i><span id="connText">Connecting</span></span>
+    </div>
+    <nav class="tabs">
+      <a href="#dashboard" data-tab="dashboard"><i data-icon="grid"></i><span>Dashboard</span></a>
+      <a href="#messages" data-tab="messages"><i data-icon="chat"></i><span>Messages</span></a>
+      <a href="#ussd" data-tab="ussd"><i data-icon="dialpad"></i><span>USSD</span></a>
+      <a href="#console" data-tab="console"><i data-icon="terminal"></i><span>AT Console</span></a>
+      <a href="#settings" data-tab="settings"><i data-icon="gear"></i><span>Settings</span></a>
+    </nav>
+    <div class="mini" id="mini" data-tip-pos="below"></div>
+  </div>
 </header>
 
-<main>
-  <section class="cards">
-    <div class="card">
-      <h2>Signal</h2>
-      <div class="signal"><span class="big" id="dbm">—</span><span class="bars" id="bars"></span></div>
-      <dl id="signalInfo"></dl>
+<main class="wrap">
+  <!-- ================= Dashboard ================= -->
+  <section class="tab" id="tab-dashboard">
+    <div class="card hero" id="hero"></div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-h"><i data-icon="sim"></i>SIM card</div>
+        <div class="card-b" id="simCard"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><i data-icon="chip"></i>Device</div>
+        <div class="card-b" id="devCard"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><i data-icon="chat"></i>Messages</div>
+        <div class="card-b" id="msgCard"></div>
+      </div>
     </div>
-    <div class="card"><h2>Network</h2><dl id="network"></dl></div>
-    <div class="card"><h2>SIM</h2><dl id="sim"></dl></div>
-    <div class="card"><h2>Device</h2><dl id="device"></dl></div>
+    <div class="updated" id="updated"></div>
   </section>
 
-  <section class="layout">
-    <div class="card">
-      <h2>
-        <span class="tabs">
-          <button data-dir="in" class="active">Inbox</button>
-          <button data-dir="out">Sent</button>
-        </span>
-        <button class="ghost" id="syncBtn" title="Read messages from the SIM now">Sync</button>
-      </h2>
-      <div class="list" id="messages"></div>
+  <!-- ================= Messages ================= -->
+  <section class="tab" id="tab-messages">
+    <div class="card chat" id="chat">
+      <aside class="convos">
+        <div class="convos-h">
+          <label class="search"><i data-icon="search"></i><input id="q" placeholder="Search" autocomplete="off"></label>
+          <button class="btn icon" id="syncBtn" data-tip="Read the SIM now" data-tip-pos="below"><i data-icon="refresh"></i></button>
+          <button class="btn icon primary" id="newBtn" data-tip="New message" data-tip-pos="below"><i data-icon="edit"></i></button>
+        </div>
+        <div class="clist" id="clist"></div>
+      </aside>
+      <section class="thread">
+        <div class="thread-h" id="threadH"></div>
+        <div class="tbody" id="tbody"></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <div class="box">
+            <textarea id="msgText" rows="1" dir="auto" placeholder="Text message"></textarea>
+            <div class="cnt" id="cnt"></div>
+          </div>
+          <button class="send" id="sendBtn" data-tip="Send (⌘↵)" disabled><i data-icon="send"></i></button>
+        </form>
+        <div class="noreply" id="noreply" hidden>This sender can't receive replies.</div>
+      </section>
     </div>
+  </section>
 
-    <div class="side">
-      <form class="card" id="sendForm">
-        <h2>Send SMS</h2>
-        <label for="to">To</label>
-        <input id="to" placeholder="+15551234567" autocomplete="off" required>
-        <label for="text">Message</label>
-        <textarea id="text" dir="auto" required></textarea>
-        <div class="row"><span class="hint grow" id="counter">0 characters</span><button id="sendBtn">Send</button></div>
-        <pre id="sendOut"></pre>
-      </form>
-
-      <form class="card" id="ussdForm">
-        <h2>USSD</h2>
-        <div class="row" style="margin-top:0">
-          <input class="grow" id="ussd" placeholder="*123#" autocomplete="off" required>
-          <button id="ussdBtn">Run</button>
-          <button type="button" class="ghost" id="ussdCancel">Cancel</button>
+  <!-- ================= USSD ================= -->
+  <section class="tab" id="tab-ussd">
+    <div class="ussd">
+      <div class="phone">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="sbar"><span id="clock">--:--</span><span class="r" id="psbar"></span></div>
+          <div class="carrier" id="carrier"></div>
+          <div class="pscreen">
+            <div id="dialog"></div>
+            <div class="hint" id="phint"></div>
+            <div class="number" id="pnum"></div>
+          </div>
+          <div class="keys" id="keys"></div>
         </div>
-        <pre id="ussdOut" dir="auto"></pre>
-      </form>
-
-      <form class="card" id="atForm">
-        <h2>AT console</h2>
-        <div class="row" style="margin-top:0">
-          <input class="grow" id="at" placeholder="AT+CSQ" autocomplete="off" spellcheck="false" required>
-          <button id="atBtn">Send</button>
+      </div>
+      <div class="card">
+        <div class="card-b side-sec" style="padding-top:20px">
+          <div class="title-lg" style="margin-bottom:12px">Recent codes</div>
+          <div class="codes" id="recent"></div>
         </div>
-        <pre id="atOut"></pre>
+        <div class="card-b side-sec" style="padding-top:18px">
+          <div class="title-lg" style="margin-bottom:12px">Keyboard</div>
+          <div class="kb">
+            <span><kbd>0</kbd>–<kbd>9</kbd> <kbd>*</kbd> <kbd>#</kbd></span><span>Dial</span>
+            <span><kbd>Enter</kbd></span><span>Send code or menu reply</span>
+            <span><kbd>Delete</kbd></span><span>Delete</span>
+            <span><kbd>Esc</kbd></span><span>End session</span>
+          </div>
+        </div>
+        <div class="card-b side-sec note" style="padding-top:18px">
+          Some operators answer USSD codes by SMS instead of on screen. If a code fails, check
+          <a href="#messages">Messages</a>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= AT console ================= -->
+  <section class="tab" id="tab-console">
+    <div class="term">
+      <div class="term-h">
+        <span class="lights"><i></i><i></i><i></i></span>
+        <span class="t" id="termTitle">AT console</span>
+        <button id="termClear">clear</button>
+      </div>
+      <div class="qcmds" id="qcmds"></div>
+      <div class="tout" id="tout"></div>
+      <form class="tin" id="tin" autocomplete="off">
+        <span class="p">❯</span>
+        <input id="tinput" spellcheck="false" placeholder="AT command, e.g. AT+CSQ">
+        <span class="run" id="trun"></span>
       </form>
+    </div>
+  </section>
+
+  <!-- ================= Settings ================= -->
+  <section class="tab" id="tab-settings">
+    <div class="settings">
+      <div class="col">
+        <div class="card">
+          <div class="card-h"><i data-icon="globe"></i>Mobile data</div>
+          <div class="card-b">
+            <div id="dataState"><div class="skeleton" style="height:70px"></div></div>
+            <form class="form" id="apnForm" autocomplete="off">
+              <label class="field full">APN <input id="apn" placeholder="e.g. internet" spellcheck="false">
+                <small>The access point name from your operator. Many operators simply use <code>internet</code>.</small></label>
+              <label class="field">Type <select id="pdpType"><option value="IP">IPv4</option><option value="IPV6">IPv6</option></select></label>
+              <label class="field">Authentication <select id="auth"><option value="none">None</option><option value="pap">PAP</option><option value="chap">CHAP</option></select></label>
+              <label class="field cred">Username <input id="apnUser" spellcheck="false"></label>
+              <label class="field cred">Password <input id="apnPass" type="password" placeholder="unchanged if empty"></label>
+              <div class="actions full">
+                <button class="btn" type="button" id="testData">Test connection</button>
+                <button class="btn primary" id="saveApn">Save APN</button>
+              </div>
+            </form>
+            <div id="dataResult"></div>
+            <p class="lead" style="margin:16px 0 0">"Test connection" opens a data session to check the APN gets an IP address, then closes it.
+              The service controls the stick over its AT port; it doesn't route your Mac's internet through it.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><i data-icon="tower"></i>Network operator <span class="sub" id="opMode"></span></div>
+          <div class="card-b">
+            <p class="lead">Leave this on automatic unless you need a specific network. Scanning takes up to a few minutes, and SMS and status pause meanwhile.</p>
+            <div class="actions" style="justify-content:flex-start">
+              <button class="btn primary" id="scanBtn">Scan networks</button>
+              <button class="btn" id="autoOpBtn">Use automatic</button>
+            </div>
+            <div id="netList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <div class="card-h"><i data-icon="layers"></i>Network mode</div>
+          <div class="card-b"><div class="opts" id="modes"><div class="skeleton"></div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><i data-icon="power"></i>Device</div>
+          <div class="card-b">
+            <div class="row">
+              <div><b>Radio</b><span class="d">Turn off for airplane mode. SMS and USSD stop until it's back on.</span></div>
+              <button class="switch" id="radioSw" aria-label="Radio"></button>
+            </div>
+            <div class="row" style="display:block">
+              <b>SMS centre</b><span class="d">The operator's message centre. Only change it if sending fails.</span>
+              <form class="inline" id="smscForm"><label class="field"><input id="smsc" spellcheck="false"></label><button class="btn">Save</button></form>
+            </div>
+            <div class="row" style="display:block">
+              <b>Start mode when plugged in</b>
+              <span class="d">The stick first appears as a virtual installer CD. The service switches it automatically either way; this sets what the stick does on its own, and is stored in the stick.</span>
+              <div class="actions" style="justify-content:flex-start;margin-top:10px">
+                <button class="btn" id="usbModem">Start as modem</button>
+                <button class="btn" id="usbCd">Show virtual CD</button>
+              </div>
+            </div>
+            <div class="row">
+              <div><b>Restart modem</b><span class="d">Reboots the stick, like unplugging it. Takes about half a minute; the service reconnects by itself.</span></div>
+              <button class="btn danger" id="rebootBtn"><i data-icon="power"></i>Restart</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </main>
+<div id="toasts"></div>
 
 <script>
+/* ================================================================ helpers */
 const $ = (s) => document.querySelector(s);
-let token = localStorage.getItem("zteModemToken") || "";
-let direction = "in";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ICONS = {
+  usb: '<rect x="6" y="9" width="12" height="13" rx="2"/><path d="M8 9V3h8v6"/><path d="M10.5 5.5h0M13.5 5.5h0"/>',
+  grid: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.6-5.2A8.4 8.4 0 1 1 21 11.5z"/>',
+  dialpad: '<circle cx="6" cy="5" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="18" cy="5" r="1"/><circle cx="6" cy="11" r="1"/><circle cx="12" cy="11" r="1"/><circle cx="18" cy="11" r="1"/><circle cx="6" cy="17" r="1"/><circle cx="12" cy="17" r="1"/><circle cx="18" cy="17" r="1"/><circle cx="12" cy="22" r="1"/>',
+  terminal: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  sim: '<path d="M7 2h8l5 5v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><rect x="8.5" y="11" width="7" height="7" rx="1"/>',
+  chip: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  send: '<path d="M21 3 10 14"/><path d="M21 3 14 21l-4-7-7-4z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  data: '<path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/>',
+  tower: '<path d="M12 11v11M8 22h8"/><circle cx="12" cy="8" r="2"/><path d="M7.8 3.8a6 6 0 0 0 0 8.4M16.2 3.8a6 6 0 0 1 0 8.4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  back: '<path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m17 9-6 6M11 9l6 6"/>',
+  unplug: '<path d="M2 2l20 20"/><rect x="6" y="9" width="12" height="13" rx="2"/><path d="M8 9V3h8v6"/>',
+  arrowL: '<path d="M15 18l-6-6 6-6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  power: '<path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+};
+const PHONE_PATH = '<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>';
+const icon = (n) => `<svg class="i" viewBox="0 0 24 24">${ICONS[n] || ""}</svg>`;
+document.querySelectorAll("[data-icon]").forEach((el) => { el.outerHTML = el.classList.contains("logo") ? `<span class="logo">${icon(el.dataset.icon)}</span>` : icon(el.dataset.icon); });
 
+let token = localStorage.getItem("zteModemToken") || "";
 async function api(path, opts = {}) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = "Bearer " + token;
@@ -149,147 +578,674 @@ async function api(path, opts = {}) {
   return data;
 }
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const dl = (pairs) => pairs.map(([k, v]) =>
-  `<dt>${esc(k)}</dt><dd>${v === null || v === undefined || v === "" ? '<span class="muted">—</span>' : esc(v)}</dd>`).join("");
-const when = (iso) => {
+function toast(msg, kind = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + kind;
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), kind === "bad" ? 6000 : 3000);
+}
+
+const QUALITY = ["No signal", "Poor", "Fair", "Good", "Excellent"];
+function sigSvg(level, h = 18) {
+  const w = h * 1.25;
+  const rects = [0, 1, 2, 3].map((i) => {
+    const bh = ((i + 1) / 4) * 20;
+    return `<rect x="${i * 6.5}" y="${20 - bh}" width="4.5" height="${bh}" rx="1.2" class="${i < level ? "on" : ""}"/>`;
+  }).join("");
+  return `<svg class="sig l${level}" width="${w}" height="${h}" viewBox="0 0 24.5 20">${rects}</svg>`;
+}
+function sigTip(sig) {
+  if (!sig || sig.dbm == null) return "No signal";
+  return `${QUALITY[sig.bars]} · ${sig.dbm} dBm · CSQ ${sig.csq}`;
+}
+const GEN = { GSM: ["2G", ""], "GSM Compact": ["2G", ""], GPRS: ["2G", ""], EDGE: ["2G", ""], UMTS: ["3G", "g3"], HSDPA: ["3G+", "g3p"], HSUPA: ["3G+", "g3p"], HSPA: ["3G+", "g3p"], "HSPA+": ["3G+", "g3p"], LTE: ["4G", "g4"] };
+const genBadge = (tech, cls = "") => {
+  if (!tech) return "";
+  const [label, g] = GEN[tech] || [tech, ""];
+  return `<span class="gen ${g} ${cls}" data-tip="${esc(tech)}">${label}</span>`;
+};
+const plmn = (code) => (code && code.length >= 5 ? `${code.slice(0, 3)} ${code.slice(3)}` : code || "");
+
+function fmtTime(iso, long = false) {
   if (!iso) return "";
   const d = new Date(iso);
-  return isNaN(d) ? iso : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-};
+  if (isNaN(d)) return iso;
+  const now = new Date();
+  if (long) return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+function ago(iso) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000));
+  return s < 5 ? "just now" : s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`;
+}
 
-const STATE_CLASS = { connected: "ok", switching: "warn", connecting: "warn", starting: "warn" };
+/* ================================================================ tabs */
+const TABS = ["dashboard", "messages", "ussd", "console", "settings"];
+let currentTab = "dashboard";
+function showTab() {
+  const t = location.hash.slice(1);
+  currentTab = TABS.includes(t) ? t : "dashboard";
+  TABS.forEach((n) => $(`#tab-${n}`).classList.toggle("active", n === currentTab));
+  document.querySelectorAll("nav.tabs a").forEach((a) => a.classList.toggle("active", a.dataset.tab === currentTab));
+  if (currentTab === "console") setTimeout(() => $("#tinput").focus(), 0);
+  if (currentTab === "messages") scrollThread(true);
+  if (currentTab === "settings") loadSettings();
+}
+window.addEventListener("hashchange", showTab);
 
+/* ================================================================ status */
+let status = {};
 function renderStatus(s) {
-  const st = s.service || {};
-  const pill = $("#state");
-  pill.textContent = (st.state || "unknown").replace("_", " ");
-  pill.className = "pill " + (STATE_CLASS[st.state] || "bad");
-  $("#stateMsg").textContent = st.message || "";
+  status = s;
+  const svc = s.service || {}, net = s.network || {}, sim = s.sim || {}, dev = s.device || {}, sig = net.signal || {};
+  const connected = svc.state === "connected";
+  const cls = connected ? "ok" : ["switching", "connecting", "starting", "rebooting"].includes(svc.state) ? "warn" : "bad";
+  $("#conn").className = "conn " + cls;
+  $("#connText").textContent = connected ? "Connected" : (svc.state || "offline").replace("_", " ").replace(/^./, (c) => c.toUpperCase());
+  if (svc.message && !connected) { $("#conn").dataset.tip = svc.message; $("#conn").dataset.tipPos = "below"; }
+  else delete $("#conn").dataset.tip;
 
-  const net = s.network || {}, sig = net.signal || {}, sim = s.sim || {}, dev = s.device || {};
-  $("#dbm").textContent = sig.dbm != null ? `${sig.dbm} dBm` : "—";
-  $("#bars").innerHTML = [1, 2, 3, 4].map((n) => `<i class="${(sig.bars || 0) >= n ? "on" : ""}" style="height:${n * 25}%"></i>`).join("");
-  $("#signalInfo").innerHTML = dl([["CSQ", sig.csq], ["Updated", s.updated_at ? new Date(s.updated_at).toLocaleTimeString() : null]]);
-  $("#network").innerHTML = dl([
-    ["Operator", net.operator && net.operator_code ? `${net.operator} (${net.operator_code})` : net.operator || net.operator_code],
-    ["Registration", net.registration],
-    ["Technology", net.technology],
-    ["Data", net.data ? `${net.data.registration}${net.data.attached ? ", attached" : ""}` : null],
-    ["Cell", net.cell_id ? `LAC ${net.lac} · CI ${net.cell_id}` : null],
-  ]);
-  const storage = s.sms_storage ? `${s.sms_storage.used} / ${s.sms_storage.total}` : null;
-  $("#sim").innerHTML = dl([["State", sim.state], ["Number", sim.number], ["IMSI", sim.imsi], ["ICCID", sim.iccid], ["SMS on SIM", storage]]);
-  $("#device").innerHTML = dl([["Model", [dev.manufacturer, dev.model].filter(Boolean).join(" ")], ["Firmware", dev.firmware], ["IMEI", dev.imei], ["USB", dev.usb_id ? `${dev.usb_id} · if ${dev.at_interface}` : null]]);
+  // header mini status bar
+  $("#mini").innerHTML = connected && net.operator
+    ? `<span>${esc(net.operator)}</span>${genBadge(net.technology)}<span data-tip="${esc(sigTip(sig))}" data-tip-pos="below">${sigSvg(sig.bars || 0, 16)}</span>`
+    : "";
+
+  // hero
+  if (!connected) {
+    const waiting = cls === "warn";
+    $("#hero").innerHTML = `<div class="offline ${waiting ? "warn" : ""}" style="grid-column:1/-1">
+      <div class="ic">${icon(waiting ? "usb" : "unplug")}</div>
+      <div><div class="net-name" style="font-size:22px">${svc.state === "rebooting" ? "Restarting the modem" : waiting ? "Connecting to the modem" : "Modem not available"}</div>
+      <div class="net-sub">${esc(svc.message || "Plug in the ZTE stick.")}</div></div></div>`;
+  } else {
+    const reg = net.registration || "unknown";
+    const regChip = net.registered
+      ? `<span class="chip ${reg === "roaming" ? "warn" : "ok"}"><i class="dot" style="background:currentColor"></i>${reg === "roaming" ? "Roaming" : "Home network"}</span>`
+      : `<span class="chip ${reg === "searching" ? "warn" : "bad"}"><i class="dot" style="background:currentColor"></i>${esc(reg.replace(/^./, (c) => c.toUpperCase()))}</span>`;
+    const data = net.data || {};
+    // "attached" only means the network accepts data from this SIM; a session needs a working APN
+    const dataChip = data.active
+      ? `<a class="chip accent" href="#settings" data-tip="IP ${esc(data.ip || "")} · APN ${esc(data.apn || "")}">${icon("data")}Data connected</a>`
+      : data.attached
+        ? `<a class="chip" href="#settings" data-tip="The network accepts data from this SIM,&#10;but no data session is open.&#10;Click to set up the APN.">${icon("data")}Data off · APN ${esc(data.apn || "not set")}</a>`
+        : `<a class="chip" href="#settings" data-tip="Not attached to the packet data service">${icon("data")}No data service</a>`;
+    $("#hero").innerHTML = `
+      <div class="hero-signal" data-tip="${esc(sigTip(sig))}">${sigSvg(sig.bars || 0, 64)}<span class="q">${QUALITY[sig.bars || 0]}</span></div>
+      <div>
+        <div class="net-name">${esc(net.operator || "No operator")} ${genBadge(net.technology, "lg")}</div>
+        <div class="net-sub">${esc([net.technology, net.operator_code && "PLMN " + plmn(net.operator_code)].filter(Boolean).join(" · "))}</div>
+        <div class="chips">${regChip}${dataChip}</div>
+      </div>
+      <div class="cell">
+        <div class="stat"><div class="k">Location area</div><div class="v">${esc(net.lac || "—")}</div></div>
+        <div class="stat"><div class="k">Cell ID</div><div class="v">${esc(net.cell_id || "—")}</div></div>
+      </div>`;
+  }
+
+  // SIM card
+  const simOk = sim.state === "READY";
+  const st = s.sms_storage;
+  const pct = st && st.total ? Math.round((st.used / st.total) * 100) : 0;
+  $("#simCard").innerHTML = `
+    <div class="simcard"><div class="simart ${simOk ? "" : "off"}"></div>
+      <div><div class="title-lg">${simOk ? esc(net.operator || "SIM ready") : "No usable SIM"}</div>
+      <span class="chip ${simOk ? "ok" : sim.state ? "bad" : ""}" style="margin-top:6px">${esc(simOk ? "Ready" : sim.state || "Unknown")}</span></div></div>
+    <div class="rows">
+      <div><span>Number</span><span>${esc(sim.number || "Not stored on SIM")}</span></div>
+      <div><span>IMSI</span><span class="mono">${esc(sim.imsi || "—")}</span></div>
+      <div><span>ICCID</span><span class="mono">${esc(sim.iccid || "—")}</span></div>
+      <div style="display:block"><div style="display:flex;justify-content:space-between"><span class="muted">SMS storage</span><span>${st ? `${st.used} / ${st.total}` : "—"}</span></div>
+        <div class="meter ${pct >= 100 ? "full" : pct >= 80 ? "hi" : ""}"><i style="width:${pct}%"></i></div></div>
+    </div>`;
+
+  // device
+  $("#devCard").innerHTML = `
+    <div class="simcard"><div class="devart">${icon("usb")}</div>
+      <div><div class="title-lg">${esc([dev.manufacturer && dev.manufacturer.split(" ")[0], dev.model].filter(Boolean).join(" ") || "—")}</div>
+      <div class="muted" style="font-size:13px">USB modem</div></div></div>
+    <div class="rows">
+      <div><span>Firmware</span><span class="mono">${esc(dev.firmware || "—")}</span></div>
+      <div><span>IMEI</span><span class="mono">${esc(dev.imei || "—")}</span></div>
+      <div><span>USB ID</span><span class="mono">${esc(dev.usb_id || "—")}</span></div>
+      <div><span>AT interface</span><span>${dev.at_interface != null ? "#" + dev.at_interface : "—"}</span></div>
+    </div>`;
+
+  $("#updated").textContent = s.updated_at ? `Updated ${ago(s.updated_at)}` : "";
+  renderPhoneBar();
+  if (!termBannerShown && dev.model) termBanner();
 }
 
 async function loadStatus() {
   try { renderStatus(await api("/api/status")); }
-  catch (e) { $("#state").textContent = "offline"; $("#state").className = "pill bad"; $("#stateMsg").textContent = e.message; }
+  catch (e) { renderStatus({ service: { state: "offline", message: e.message } }); }
+}
+
+/* ================================================================ messages */
+let msgs = [], msgSig = "", selected = null, lastThreadLen = 0;
+const PALETTE = ["#2563eb", "#0d9488", "#7c3aed", "#db2777", "#ea580c", "#059669", "#4f46e5", "#0891b2"];
+const isAlpha = (n) => /[a-z]/i.test(String(n || ""));
+const canReply = (n) => /^\+?[\d*#]+$/.test(String(n || ""));
+function convKey(n) {
+  const s = String(n || "?");
+  if (isAlpha(s)) return "a:" + s.toLowerCase();
+  const d = s.replace(/\D/g, "");
+  return "n:" + (d.length >= 10 ? d.slice(-10) : d);
+}
+const mTime = (m) => new Date(m.timestamp || m.stored_at).getTime() || 0;
+function avatar(n, key) {
+  let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const inner = isAlpha(n) ? esc(String(n).trim()[0].toUpperCase()) : icon("user");
+  return `<div class="av" style="background:${PALETTE[h % PALETTE.length]}">${inner}</div>`;
+}
+
+function conversations() {
+  const map = new Map();
+  for (const m of msgs) {
+    const k = convKey(m.number);
+    if (!map.has(k)) map.set(k, { key: k, msgs: [] });
+    map.get(k).msgs.push(m);
+  }
+  const list = [...map.values()];
+  for (const c of list) {
+    c.msgs.sort((a, b) => mTime(a) - mTime(b));
+    c.last = c.msgs[c.msgs.length - 1];
+    c.number = (c.msgs.find((m) => String(m.number).startsWith("+")) || c.last).number;
+  }
+  return list.sort((a, b) => mTime(b.last) - mTime(a.last));
+}
+
+function renderConvos() {
+  const q = $("#q").value.trim().toLowerCase();
+  const list = conversations().filter((c) => !q || String(c.number).toLowerCase().includes(q) || c.msgs.some((m) => (m.text || "").toLowerCase().includes(q)));
+  $("#clist").innerHTML = list.length ? list.map((c) => `
+    <div class="citem ${c.key === selected ? "active" : ""}" data-key="${esc(c.key)}">
+      ${avatar(c.number, c.key)}
+      <span class="nm">${esc(c.number)}</span><span class="tm">${esc(fmtTime(c.last.timestamp || c.last.stored_at))}</span>
+      <span class="pv">${c.last.direction === "out" ? "You: " : ""}${esc(c.last.text)}</span>
+    </div>`).join("")
+    : `<div class="empty"><b>${q ? "No matches" : "No messages yet"}</b>${q ? "" : "Received SMS will show up here."}</div>`;
+}
+
+function renderThread() {
+  const head = $("#threadH"), body = $("#tbody");
+  const backBtn = `<button class="btn icon back-btn" id="backBtn" style="display:none">${icon("arrowL")}</button>`;
+  if (selected === "new") {
+    head.innerHTML = `${backBtn}<span class="muted">To</span><input id="newTo" placeholder="+15551234567" inputmode="tel">`;
+    body.innerHTML = `<div class="empty"><div class="ic">${icon("edit")}</div><b>New message</b>Enter a number above and type your message.</div>`;
+    setComposer(true);
+    setTimeout(() => $("#newTo").focus(), 0);
+    lastThreadLen = 0;
+    return;
+  }
+  const c = conversations().find((x) => x.key === selected);
+  if (!c) {
+    head.innerHTML = "";
+    body.innerHTML = `<div class="empty"><div class="ic">${icon("chat")}</div><b>Your messages</b>Pick a conversation, or start a new one.</div>`;
+    $("#composer").hidden = true; $("#noreply").hidden = true;
+    lastThreadLen = 0;
+    return;
+  }
+  head.innerHTML = `${backBtn}${avatar(c.number, c.key)}
+    <div class="who"><b>${esc(c.number)}</b><span>${c.msgs.length} message${c.msgs.length === 1 ? "" : "s"}</span></div>
+    <button class="btn icon" id="delConv" data-tip="Delete conversation" data-tip-pos="below">${icon("trash")}</button>`;
+  let day = "", html = "";
+  for (const m of c.msgs) {
+    const d = new Date(m.timestamp || m.stored_at);
+    const dl = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    if (dl !== day) { day = dl; html += `<div class="day">${esc(d.toDateString() === new Date().toDateString() ? "Today" : dl)}</div>`; }
+    const bits = [d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })];
+    if (m.total_parts > 1) bits.push(m.complete ? `${m.total_parts} parts` : `part ${m.parts}/${m.total_parts}`);
+    if (m.direction === "out") bits.push(m.status === "sent" ? "Sent" : "Failed");
+    html += `<div class="bub-row ${m.direction} ${m.status === "failed" ? "failed" : ""}">
+      <div class="bub" dir="auto">${esc(m.text)}<span class="meta">${esc(bits.join(" · "))}</span></div>
+      <button class="del" data-del="${m.id}" data-tip="Delete">${icon("trash")}</button></div>`;
+  }
+  body.innerHTML = html;
+  setComposer(canReply(c.number));
+  if (c.msgs.length !== lastThreadLen) scrollThread(true);
+  lastThreadLen = c.msgs.length;
+}
+
+function setComposer(enabled) {
+  $("#composer").hidden = !enabled;
+  $("#noreply").hidden = enabled;
+  updateCounter();
+}
+function scrollThread(force) {
+  const b = $("#tbody");
+  if (force) requestAnimationFrame(() => { b.scrollTop = b.scrollHeight; });
 }
 
 async function loadMessages() {
-  const box = $("#messages");
   try {
-    const { messages } = await api(`/api/messages?direction=${direction}`);
-    if (!messages.length) { box.innerHTML = `<div class="empty">${direction === "in" ? "No received messages" : "Nothing sent yet"}</div>`; return; }
-    box.innerHTML = messages.map((m) => {
-      const bits = [];
-      if (m.total_parts > 1) bits.push(m.complete ? `${m.total_parts} parts` : `part ${m.parts} of ${m.total_parts} received`);
-      if (m.direction === "out") bits.push(m.status);
-      if (m.on_sim) bits.push("on SIM");
-      return `<div class="m">
-        <span class="who">${esc(m.direction === "in" ? m.number : "To " + m.number)}</span>
-        <span class="when">${esc(when(m.timestamp || m.stored_at))}</span>
-        <div class="body" dir="auto">${esc(m.text)}</div>
-        <div class="foot"><span>${esc(bits.join(" · "))}</span><button class="link" data-del="${m.id}">Delete</button></div>
-      </div>`;
-    }).join("");
-  } catch (e) { box.innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
+    const { messages } = await api("/api/messages?limit=1000");
+    const sig = JSON.stringify(messages.map((m) => [m.id, m.parts, m.status]));
+    msgs = messages;
+    renderMsgCard();
+    if (sig === msgSig) return;
+    msgSig = sig;
+    if (selected === null && window.innerWidth > 760) { const c = conversations()[0]; if (c) selected = c.key; }
+    renderConvos();
+    if (selected !== "new") renderThread();
+  } catch (e) { /* status bar shows connectivity */ }
 }
 
-document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
-  direction = b.dataset.dir;
-  loadMessages();
-}));
+function renderMsgCard() {
+  const inn = msgs.filter((m) => m.direction === "in"), out = msgs.filter((m) => m.direction === "out");
+  const last = inn.slice().sort((a, b) => mTime(b) - mTime(a))[0];
+  $("#msgCard").innerHTML = `
+    <div class="bignums"><div class="bignum"><b>${inn.length}</b><span>Received</span></div><div class="bignum"><b>${out.length}</b><span>Sent</span></div></div>
+    ${last ? `<div class="preview"><div class="from">${esc(last.number)}<span>${esc(fmtTime(last.timestamp || last.stored_at))}</span></div><p dir="auto">${esc(last.text)}</p></div>` : `<div class="preview muted">No messages received yet.</div>`}
+    <a class="btn" href="#messages" style="width:100%;text-decoration:none">Open messages</a>`;
+}
 
-$("#messages").addEventListener("click", async (e) => {
-  const id = e.target.dataset.del;
-  if (!id || !confirm("Delete this message here and from the SIM?")) return;
-  try { await api(`/api/messages/${id}`, { method: "DELETE" }); } catch (err) { alert(err.message); }
-  loadMessages(); loadStatus();
-});
-
-$("#syncBtn").addEventListener("click", async (e) => {
-  e.target.disabled = true;
-  try { await api("/api/messages/sync", { method: "POST" }); } catch (err) { alert(err.message); }
-  e.target.disabled = false;
-  loadMessages();
-});
-
-// Character counter mirrors the server's GSM 7-bit / UCS-2 split.
+// counter mirrors the server's GSM 7-bit / UCS-2 split
 const GSM = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
 const GSM_EXT = "\f^{}\\[~]|€";
 function countParts(text) {
-  let septets = 0, gsm = true;
+  let septets = 0;
   for (const ch of text) {
     if (GSM.includes(ch)) septets += 1;
     else if (GSM_EXT.includes(ch)) septets += 2;
-    else { gsm = false; break; }
+    else { const u = text.length; return { n: u, enc: "Unicode", parts: u <= 70 ? 1 : Math.ceil(u / 67) }; }
   }
-  if (gsm) return { enc: "GSM 7-bit", n: septets, parts: septets <= 160 ? 1 : Math.ceil(septets / 153) };
-  const units = text.length; // UTF-16 code units
-  return { enc: "Unicode", n: units, parts: units <= 70 ? 1 : Math.ceil(units / 67) };
+  return { n: septets, enc: "GSM", parts: septets <= 160 ? 1 : Math.ceil(septets / 153) };
 }
-$("#text").addEventListener("input", () => {
-  const t = $("#text").value, c = countParts(t);
-  $("#counter").textContent = t ? `${c.n} chars · ${c.enc} · ${c.parts} SMS` : "0 characters";
-});
+function updateCounter() {
+  const t = $("#msgText").value, c = countParts(t);
+  $("#cnt").textContent = t ? `${c.n} · ${c.enc} · ${c.parts} SMS` : "";
+  $("#sendBtn").disabled = !t.trim();
+}
 
-$("#sendForm").addEventListener("submit", async (e) => {
+$("#msgText").addEventListener("input", (e) => {
+  e.target.style.height = "auto";
+  e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px";
+  updateCounter();
+});
+$("#msgText").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("#composer").requestSubmit(); }
+});
+$("#composer").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const to = $("#to").value.trim(), text = $("#text").value;
-  const parts = countParts(text).parts;
-  if (!confirm(`Send ${parts} SMS to ${to}?`)) return;
-  $("#sendBtn").disabled = true; $("#sendOut").textContent = "Sending…";
+  const text = $("#msgText").value;
+  let to;
+  if (selected === "new") to = ($("#newTo")?.value || "").trim();
+  else to = (conversations().find((c) => c.key === selected) || {}).number;
+  if (!to) { toast("Enter a phone number", "bad"); return; }
+  if (!text.trim()) return;
+  $("#sendBtn").disabled = true;
   try {
     await api("/api/messages", { method: "POST", body: JSON.stringify({ to, text }) });
-    $("#sendOut").textContent = "Sent."; $("#text").value = ""; $("#text").dispatchEvent(new Event("input"));
-    if (direction === "out") loadMessages();
-  } catch (err) { $("#sendOut").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
-  $("#sendBtn").disabled = false;
+    $("#msgText").value = ""; $("#msgText").style.height = "auto";
+    selected = convKey(to);
+    msgSig = "";
+    await loadMessages();
+    renderConvos(); renderThread(); scrollThread(true);
+    toast("Message sent");
+  } catch (err) {
+    toast(err.message, "bad");
+    msgSig = ""; await loadMessages();
+  }
+  updateCounter();
 });
 
-$("#ussdForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  $("#ussdBtn").disabled = true; $("#ussdOut").textContent = "Waiting for the network…";
+$("#clist").addEventListener("click", (e) => {
+  const it = e.target.closest(".citem");
+  if (!it) return;
+  selected = it.dataset.key;
+  $("#chat").classList.remove("list-mode");
+  renderConvos(); lastThreadLen = -1; renderThread();
+});
+$("#q").addEventListener("input", renderConvos);
+$("#newBtn").addEventListener("click", () => {
+  selected = "new"; $("#chat").classList.remove("list-mode"); renderConvos(); renderThread();
+});
+$("#syncBtn").addEventListener("click", async (e) => {
+  const b = e.currentTarget; b.disabled = true;
+  try { const r = await api("/api/messages/sync", { method: "POST" }); toast(r.new ? `${r.new} new message part(s)` : "No new messages"); msgSig = ""; await loadMessages(); }
+  catch (err) { toast(err.message, "bad"); }
+  b.disabled = false;
+});
+$("#threadH").addEventListener("click", async (e) => {
+  if (e.target.closest("#backBtn")) { $("#chat").classList.add("list-mode"); return; }
+  if (!e.target.closest("#delConv")) return;
+  const c = conversations().find((x) => x.key === selected);
+  if (!c || !confirm(`Delete all ${c.msgs.length} message(s) with ${c.number}? They are removed from the SIM too.`)) return;
+  for (const m of c.msgs) { try { await api(`/api/messages/${m.id}`, { method: "DELETE" }); } catch (err) { toast(err.message, "bad"); } }
+  selected = null; msgSig = ""; await loadMessages(); renderConvos(); renderThread();
+});
+$("#tbody").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-del]");
+  if (!b || !confirm("Delete this message? It is removed from the SIM too.")) return;
+  try { await api(`/api/messages/${b.dataset.del}`, { method: "DELETE" }); } catch (err) { toast(err.message, "bad"); }
+  msgSig = ""; await loadMessages();
+});
+if (window.matchMedia("(max-width: 760px)").matches) $("#chat").classList.add("list-mode");
+const mobileBack = () => { const b = $("#backBtn"); if (b) b.style.display = window.innerWidth <= 760 ? "" : "none"; };
+new MutationObserver(mobileBack).observe($("#threadH"), { childList: true });
+
+/* ================================================================ USSD phone */
+let ussdBuf = "", ussdSession = false, ussdBusy = false;
+const KEYS = [["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"], ["*", ""], ["0", "+"], ["#", ""]];
+$("#keys").innerHTML = KEYS.map(([d, l]) => `<button class="key ${"*#".includes(d) ? "sym" : ""}" data-k="${d}"><b>${d}</b><small>${l}</small></button>`).join("")
+  + `<button class="key end" id="kEnd" data-tip="End session (Esc)"><svg viewBox="0 0 24 24">${PHONE_PATH}</svg></button>`
+  + `<button class="key call" id="kCall" data-tip="Send (↵)"><svg viewBox="0 0 24 24">${PHONE_PATH}</svg></button>`
+  + `<button class="key ghost" id="kBack" data-tip="Delete (⌫)">${icon("back")}</button>`;
+
+function renderPhone(dialog) {
+  if (dialog !== undefined) $("#dialog").innerHTML = dialog;
+  $(".screen").classList.toggle("has-dialog", $("#dialog").innerHTML.trim() !== "");
+  const d = $("#dialog .dialog");
+  if (d) {
+    // fade the bottom edge while there is more of the menu below
+    const update = () => d.classList.toggle("more", d.scrollTop + d.clientHeight < d.scrollHeight - 4);
+    d.addEventListener("scroll", update, { passive: true });
+    requestAnimationFrame(update);
+  }
+  $("#pnum").innerHTML = ussdBuf ? esc(ussdBuf) : `<span class="ph">${ussdSession ? "Type your reply" : "Enter a USSD code"}</span>`;
+  $("#phint").textContent = ussdBusy ? "" : ussdSession ? "Reply with an option, or end the session" : "";
+  $("#kCall").disabled = ussdBusy;
+  $("#kCall").classList.toggle("busy", ussdBusy);
+}
+function renderPhoneBar() {
+  const net = status.network || {}, sig = net.signal || {};
+  const ok = (status.service || {}).state === "connected";
+  $("#psbar").innerHTML = ok
+    ? `${genBadge(net.technology)}${sigSvg(sig.bars || 0, 12)}`
+    : `<span class="op">SOS</span>${sigSvg(0, 12)}`;
+  $("#carrier").textContent = ok ? net.operator || "" : "No service";
+}
+const tick = () => { $("#clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, ""); };
+tick(); setInterval(tick, 1000);
+
+function pressKey(k) {
+  if (ussdBusy || ussdBuf.length >= 32) return;
+  ussdBuf += k; renderPhone();
+}
+function flashKey(k) {
+  const el = document.querySelector(`.key[data-k="${CSS.escape(k)}"]`);
+  if (el) { el.classList.add("pressed"); setTimeout(() => el.classList.remove("pressed"), 120); }
+}
+async function ussdCall() {
+  if (ussdBusy) return;
+  const code = ussdBuf;
+  if (!code) { renderPhone(); return; }
+  ussdBusy = true;
+  renderPhone(`<div class="dialog"><span class="lbl">${ussdSession ? "Replying" : "Running"} ${esc(code)}</span>Waiting for the network<span class="busy"><i></i><i></i><i></i></span></div>`);
   try {
-    const r = await api("/api/ussd", { method: "POST", body: JSON.stringify({ code: $("#ussd").value.trim() }) });
-    $("#ussdOut").textContent = r.text + (r.session_open ? "\n\n(Menu open: type a reply and press Run)" : "");
-    $("#ussd").value = "";
-  } catch (err) { $("#ussdOut").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
-  $("#ussdBtn").disabled = false;
+    const r = await api("/api/ussd", { method: "POST", body: JSON.stringify({ code }) });
+    if (!ussdSession) addRecent(code);
+    ussdSession = r.session_open;
+    ussdBuf = "";
+    ussdBusy = false;
+    renderPhone(`<div class="dialog" dir="auto"><span class="lbl">${esc(code)}</span>${esc(r.text)}</div>`);
+  } catch (e) {
+    ussdBusy = false; ussdSession = false;
+    renderPhone(`<div class="dialog err"><span class="lbl">${esc(code)} failed</span>${esc(e.message)}</div>`);
+  }
+}
+async function ussdEnd() {
+  if (ussdBusy) return;
+  if (ussdSession) {
+    try { await api("/api/ussd/cancel", { method: "POST" }); } catch (e) { /* session may already be closed */ }
+    ussdSession = false; ussdBuf = "";
+    renderPhone(`<div class="dialog"><span class="lbl">Session ended</span>The USSD session was closed.</div>`);
+  } else {
+    ussdBuf = ""; renderPhone("");
+  }
+}
+$("#keys").addEventListener("click", (e) => {
+  const b = e.target.closest(".key");
+  if (!b) return;
+  if (b.dataset.k) pressKey(b.dataset.k);
+  else if (b.id === "kCall") ussdCall();
+  else if (b.id === "kEnd") ussdEnd();
+  else if (b.id === "kBack") { ussdBuf = ussdBuf.slice(0, -1); renderPhone(); }
 });
-$("#ussdCancel").addEventListener("click", async () => {
-  try { await api("/api/ussd/cancel", { method: "POST" }); $("#ussdOut").textContent = "Session cancelled."; }
-  catch (err) { $("#ussdOut").innerHTML = `<span class="err">${esc(err.message)}</span>`; }
+document.addEventListener("keydown", (e) => {
+  if (currentTab !== "ussd" || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (/^[0-9*#+]$/.test(e.key)) { pressKey(e.key); flashKey(e.key); e.preventDefault(); }
+  else if (e.key === "Backspace") { ussdBuf = ussdBuf.slice(0, -1); renderPhone(); e.preventDefault(); }
+  else if (e.key === "Enter") { ussdCall(); e.preventDefault(); }
+  else if (e.key === "Escape") { ussdEnd(); e.preventDefault(); }
 });
 
-$("#atForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const cmd = $("#at").value.trim();
-  $("#atBtn").disabled = true;
+function recentCodes() { try { return JSON.parse(localStorage.getItem("ussdRecent") || "[]"); } catch { return []; } }
+function addRecent(code) {
+  const list = [code, ...recentCodes().filter((c) => c !== code)].slice(0, 12);
+  localStorage.setItem("ussdRecent", JSON.stringify(list));
+  renderRecent();
+}
+function renderRecent() {
+  const list = recentCodes();
+  $("#recent").innerHTML = list.length
+    ? list.map((c) => `<button class="code" data-code="${esc(c)}">${esc(c)}</button>`).join("")
+    : `<span class="muted" style="font-size:13px">Codes you run appear here.</span>`;
+}
+$("#recent").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-code]");
+  if (b && !ussdBusy) { ussdBuf = b.dataset.code; renderPhone(); }
+});
+
+/* ================================================================ AT console */
+const QUICK = ["ATI", "AT+CSQ", "AT+CREG?", "AT+COPS?", "AT+CPIN?", "AT+CGATT?", "AT+CPMS?", "AT+CSCA?", "AT+CGDCONT?", "AT+CFUN?"];
+$("#qcmds").innerHTML = QUICK.map((c) => `<button data-cmd="${c}">${c}</button>`).join("");
+let hist = []; try { hist = JSON.parse(localStorage.getItem("atHistory") || "[]"); } catch { hist = []; }
+let histIdx = hist.length, termBannerShown = false, termBusy = false;
+
+function tprint(html) {
+  const out = $("#tout");
+  out.insertAdjacentHTML("beforeend", html);
+  out.scrollTop = out.scrollHeight;
+}
+function termBanner() {
+  termBannerShown = true;
+  const d = status.device || {};
+  $("#termTitle").textContent = `${d.model || "modem"} — usb ${d.usb_id || ""} · interface ${d.at_interface ?? "?"}`;
+  tprint(`<div class="banner"><b>${esc(d.manufacturer || "")} ${esc(d.model || "")}</b>  firmware ${esc(d.firmware || "?")}
+Type AT commands below.  ↑/↓ history · Ctrl+L clear · click a chip to run it</div>`);
+}
+async function runAt(cmd) {
+  cmd = cmd.trim();
+  if (!cmd || termBusy) return;
+  if (hist[hist.length - 1] !== cmd) { hist.push(cmd); hist = hist.slice(-100); localStorage.setItem("atHistory", JSON.stringify(hist)); }
+  histIdx = hist.length;
+  const id = "c" + Math.random().toString(36).slice(2);
+  tprint(`<div class="c">${esc(cmd)}<span class="ms" id="${id}">…</span></div>`);
+  termBusy = true; $("#trun").textContent = "running…";
+  const t0 = performance.now();
   try {
     const r = await api("/api/at", { method: "POST", body: JSON.stringify({ command: cmd }) });
-    $("#atOut").textContent = `> ${cmd}\n${[...r.lines, r.final].join("\n")}\n\n` + $("#atOut").textContent;
-  } catch (err) { $("#atOut").textContent = `> ${cmd}\n! ${err.message}\n\n` + $("#atOut").textContent; }
-  $("#atBtn").disabled = false;
+    const ms = Math.round(performance.now() - t0);
+    document.getElementById(id).textContent = `${ms} ms`;
+    tprint((r.lines.length ? `<div>${esc(r.lines.join("\n"))}</div>` : "") + `<div class="${r.ok ? "ok" : "err"}">${esc(r.final)}</div>`);
+  } catch (e) {
+    document.getElementById(id).textContent = "";
+    tprint(`<div class="err">! ${esc(e.message)}</div>`);
+  }
+  termBusy = false; $("#trun").textContent = "";
+}
+$("#tin").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#tinput").value; $("#tinput").value = ""; runAt(v); });
+$("#tinput").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowUp" && histIdx > 0) { histIdx--; e.target.value = hist[histIdx]; e.preventDefault(); }
+  else if (e.key === "ArrowDown") { histIdx = Math.min(hist.length, histIdx + 1); e.target.value = hist[histIdx] || ""; e.preventDefault(); }
+  else if (e.key === "l" && e.ctrlKey) { $("#tout").innerHTML = ""; e.preventDefault(); }
+});
+$("#qcmds").addEventListener("click", (e) => { const b = e.target.closest("[data-cmd]"); if (b) { runAt(b.dataset.cmd); $("#tinput").focus(); } });
+$("#termClear").addEventListener("click", () => { $("#tout").innerHTML = ""; $("#tinput").focus(); });
+$("#tout").addEventListener("mouseup", () => { if (!getSelection().toString()) $("#tinput").focus(); });
+
+/* ================================================================ settings */
+let settings = null, settingsBusy = false;
+const MODES = [
+  ["auto", "Automatic", "Best available, 3G or 2G", ["3G", "2G"]],
+  ["prefer_3g", "Prefer 3G", "Falls back to 2G without 3G coverage", ["3G"]],
+  ["prefer_2g", "Prefer 2G", "Steadier calls and SMS, slower data", ["2G"]],
+  ["3g", "3G only", "No service where there's no 3G", ["3G"]],
+  ["2g", "2G only", "Lowest power, slowest data", ["2G"]],
+];
+const genChip = (g) => `<span class="gen ${g === "3G" ? "g3" : ""}">${g}</span>`;
+
+async function loadSettings() {
+  if (settingsBusy) return;
+  try { settings = await api("/api/settings"); renderSettings(); }
+  catch (e) { $("#dataState").innerHTML = `<div class="result bad">${esc(e.message)}</div>`; }
+}
+
+function renderDataState(d) {
+  $("#dataState").innerHTML = d.active
+    ? `<div class="state on"><div class="ic">${icon("globe")}</div><div><b>Data session active</b><span>IP ${esc(d.ip || "?")} · APN ${esc(d.apn || "")}</span></div></div>`
+    : `<div class="state"><div class="ic">${icon("globe")}</div><div><b>No data session</b><span>APN ${d.apn ? `<code>${esc(d.apn)}</code>` : "not set"} · the network accepts data when the APN is right</span></div></div>`;
+}
+
+function renderSettings() {
+  const s = settings;
+  renderDataState(s.data || {});
+  const a = s.apn || {};
+  if (document.activeElement?.closest("#apnForm") == null) {
+    $("#apn").value = a.apn || "";
+    $("#pdpType").value = a.type === "IPV6" ? "IPV6" : "IP";
+    $("#auth").value = a.auth || "none";
+    $("#apnUser").value = a.username || "";
+    $("#apnPass").value = "";
+    toggleCreds();
+  }
+  $("#modes").innerHTML = s.network_mode == null
+    ? `<p class="lead">This modem doesn't report a network mode.</p>`
+    : MODES.map(([key, name, desc, gens]) => `
+      <button class="opt ${s.network_mode === key ? "sel" : ""}" data-mode="${key}">
+        <span class="radio"></span><span><b>${name}</b><span class="d">${desc}</span></span>
+        <span class="gens">${gens.map(genChip).join("")}</span>
+      </button>`).join("");
+  const net = status.network || {};
+  $("#opMode").innerHTML = `<span class="chip ${s.operator_selection === "auto" ? "ok" : "warn"}">${s.operator_selection === "auto" ? "Automatic" : "Manual"}${net.operator ? " · " + esc(net.operator) : ""}</span>`;
+  $("#radioSw").classList.toggle("on", !!s.radio);
+  if (document.activeElement !== $("#smsc")) $("#smsc").value = s.smsc || "";
+}
+
+function toggleCreds() {
+  const show = $("#auth").value !== "none";
+  document.querySelectorAll("#apnForm .cred").forEach((el) => { el.hidden = !show; });
+}
+$("#auth").addEventListener("change", toggleCreds);
+
+async function settingsAction(fn, okMsg) {
+  settingsBusy = true;
+  try { const r = await fn(); if (okMsg) toast(typeof okMsg === "function" ? okMsg(r) : okMsg); return r; }
+  catch (e) { toast(e.message, "bad"); }
+  finally { settingsBusy = false; await loadSettings(); loadStatus(); }
+}
+
+$("#apnForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const body = { apn: $("#apn").value.trim(), type: $("#pdpType").value, auth: $("#auth").value, username: $("#apnUser").value, password: $("#apnPass").value };
+  $("#saveApn").disabled = true;
+  settingsAction(() => api("/api/settings/apn", { method: "POST", body: JSON.stringify(body) }), `APN saved: ${body.apn || "(empty)"}`)
+    .finally(() => { $("#saveApn").disabled = false; });
 });
 
-loadStatus(); loadMessages();
+$("#testData").addEventListener("click", async () => {
+  const b = $("#testData"); b.disabled = true;
+  $("#dataResult").innerHTML = `<div class="result busy"><span class="spin"></span>Opening a data session… this can take up to a minute.</div>`;
+  const r = await settingsAction(() => api("/api/data/test", { method: "POST" }));
+  $("#dataResult").innerHTML = !r ? ""
+    : r.ok ? `<div class="result ok">${icon("check")}Works: the network gave IP ${esc(r.ip)} on APN ${esc(r.apn || "")}. Session closed again.</div>`
+      : `<div class="result bad">No connection: ${esc(r.error || "unknown error")}. Check the APN.</div>`;
+  b.disabled = false;
+});
+
+$("#modes").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-mode]");
+  if (!o || o.classList.contains("sel")) return;
+  const name = MODES.find((m) => m[0] === o.dataset.mode)[1];
+  if (!confirm(`Switch the network mode to "${name}"? The modem re-registers, so service drops for a few seconds.`)) return;
+  settingsAction(() => api("/api/settings/network-mode", { method: "POST", body: JSON.stringify({ mode: o.dataset.mode }) }), `Network mode: ${name}`);
+});
+
+let scanTimer = null;
+$("#scanBtn").addEventListener("click", async () => {
+  const b = $("#scanBtn"); b.disabled = true;
+  const t0 = Date.now();
+  const tick = () => { const el = $("#scanElapsed"); if (el) el.textContent = `${Math.round((Date.now() - t0) / 1000)}s`; };
+  $("#netList").innerHTML = `<div class="scanning"><span class="spin"></span>Scanning for networks… <span id="scanElapsed">0s</span></div>`;
+  scanTimer = setInterval(tick, 1000);
+  try {
+    const { networks } = await api("/api/network/scan", { method: "POST" });
+    const label = { current: ["ok", "Current"], available: ["", "Available"], forbidden: ["bad", "Forbidden"], unknown: ["", "Unknown"] };
+    $("#netList").innerHTML = networks.length ? `<div class="nets">${networks.map((n) => {
+      const [cls, text] = label[n.status] || label.unknown;
+      return `<div class="net ${n.status}">
+        <div><b>${esc(n.name || n.short_name || n.plmn)}</b><span class="p">${esc(plmn(n.plmn))}</span></div>
+        <span style="display:flex;gap:6px;align-items:center">${genBadge(n.technology)}<span class="chip ${cls}">${text}</span></span>
+        <button class="btn" data-plmn="${esc(n.plmn)}" data-act="${n.act ?? ""}" data-name="${esc(n.name || n.plmn)}" ${n.status === "current" || n.status === "forbidden" ? "disabled" : ""}>Connect</button>
+      </div>`; }).join("")}</div>` : `<div class="scanning">No networks found.</div>`;
+  } catch (e) {
+    $("#netList").innerHTML = `<div class="result bad">${esc(e.message)}</div>`;
+  }
+  clearInterval(scanTimer); b.disabled = false;
+});
+$("#netList").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-plmn]");
+  if (!b || !confirm(`Register on ${b.dataset.name} manually? The modem stays on it until you choose automatic again.`)) return;
+  b.disabled = true;
+  const body = { plmn: b.dataset.plmn, act: b.dataset.act === "" ? null : Number(b.dataset.act) };
+  settingsAction(() => api("/api/network/select", { method: "POST", body: JSON.stringify(body) }), `Registered on ${b.dataset.name}`)
+    .then(() => { $("#netList").innerHTML = ""; });
+});
+$("#autoOpBtn").addEventListener("click", () => {
+  settingsAction(() => api("/api/network/select", { method: "POST", body: JSON.stringify({ plmn: null }) }), "Automatic operator selection");
+});
+
+$("#radioSw").addEventListener("click", () => {
+  const on = !$("#radioSw").classList.contains("on");
+  if (!on && !confirm("Turn the radio off? The modem leaves the network until you turn it back on.")) return;
+  $("#radioSw").disabled = true;
+  settingsAction(() => api("/api/settings/radio", { method: "POST", body: JSON.stringify({ on }) }), on ? "Radio on" : "Radio off")
+    .finally(() => { $("#radioSw").disabled = false; });
+});
+$("#smscForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const number = $("#smsc").value.trim();
+  if (!confirm(`Set the SMS centre to ${number}? A wrong number stops SMS from sending.`)) return;
+  settingsAction(() => api("/api/settings/smsc", { method: "POST", body: JSON.stringify({ number }) }), "SMS centre saved");
+});
+const usbMode = (cd) => () => {
+  const msg = cd ? "Make the stick show its virtual CD again when plugged in?" : "Make the stick start directly as a modem when plugged in? (Stored in the stick; reversible here.)";
+  if (!confirm(msg)) return;
+  settingsAction(() => api("/api/settings/usb-mode", { method: "POST", body: JSON.stringify({ cd_enabled: cd }) }),
+    cd ? "The stick will show its virtual CD at start" : "The stick will start as a modem");
+};
+$("#rebootBtn").addEventListener("click", async () => {
+  if (!confirm("Restart the modem? It drops off for about half a minute; SMS and USSD are unavailable until it's back.")) return;
+  const b = $("#rebootBtn"); b.disabled = true;
+  try {
+    await api("/api/device/reboot", { method: "POST" });
+    toast("Restarting the modem…");
+    location.hash = "#dashboard";
+    const t0 = Date.now();
+    const poll = setInterval(async () => {  // watch it come back
+      await loadStatus();
+      if ((status.service || {}).state === "connected") { clearInterval(poll); toast("Modem is back"); b.disabled = false; }
+      else if (Date.now() - t0 > 150000) { clearInterval(poll); b.disabled = false; }
+    }, 2000);
+  } catch (e) { toast(e.message, "bad"); b.disabled = false; }
+});
+$("#usbModem").addEventListener("click", usbMode(false));
+$("#usbCd").addEventListener("click", usbMode(true));
+
+/* ================================================================ boot */
+showTab();
+renderPhone("");
+renderRecent();
+loadStatus();
+loadMessages();
 setInterval(loadStatus, 10000);
-setInterval(loadMessages, 20000);
+setInterval(loadMessages, 15000);
+setInterval(() => { if (status.updated_at) $("#updated").textContent = `Updated ${ago(status.updated_at)}`; }, 5000);
 </script>
 </body>
 </html>

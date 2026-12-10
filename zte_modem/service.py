@@ -19,6 +19,16 @@ log = logging.getLogger("zte.service")
 REG_STATES = {0: "not registered", 1: "home", 2: "searching", 3: "denied", 4: "unknown", 5: "roaming"}
 ACCESS_TECH = {0: "GSM", 1: "GSM Compact", 2: "UMTS", 3: "EDGE", 4: "HSDPA", 5: "HSUPA", 6: "HSPA", 7: "LTE"}
 USSD_RE = re.compile(r"^[0-9*#+]{1,32}$")
+# AT+ZPAS? service names that are real access technologies (others: "No Service", "Limited Service")
+ZPAS_TECH = {"GSM", "GPRS", "EDGE", "UMTS", "HSDPA", "HSUPA", "HSPA", "HSPA+", "LTE"}
+# ZTE AT+ZSNT=<cm_mode>,<net_sel_mode>,<pref_acq>
+NETWORK_MODES = {"auto": (0, 0, 0), "2g": (1, 0, 0), "3g": (2, 0, 0), "prefer_2g": (0, 0, 1), "prefer_3g": (0, 0, 2)}
+AUTH_TYPES = {"none": 0, "pap": 1, "chap": 2}
+PDP_TYPES = ("IP", "IPV6")
+APN_RE = re.compile(r"^[A-Za-z0-9._-]{0,62}$")
+CRED_RE = re.compile(r'^[^"\r\n\x1a\x1b]{0,64}$')
+COPS_STATUS = {0: "unknown", 1: "available", 2: "current", 3: "forbidden"}
+COPS_ENTRY_RE = re.compile(r'\((\d),"([^"]*)","([^"]*)","(\d+)"(?:,(\d))?\)')
 
 
 class ServiceUnavailable(Exception):
@@ -76,6 +86,7 @@ class ModemService:
         self._lock = threading.RLock()
         self._sms_lock = threading.Lock()
         self._ussd_lock = threading.Lock()
+        self._net_lock = threading.Lock()
         self._ussd_waiter = None
         self._ussd_session_open = False
         self._sim_info = {}
@@ -84,6 +95,8 @@ class ModemService:
         self._stop = threading.Event()
         self._refresh_now = threading.Event()
         self._thread = None
+        self._reboot_started = None
+        self._reboot_dropped = False
 
     # ------------------------------------------------------------ lifecycle
     def start(self):
@@ -97,8 +110,17 @@ class ModemService:
             self._thread.join(timeout=5)
         self._disconnect()
 
+    REBOOT_GRACE = 120  # seconds a restart may take before a missing modem counts as a real problem
+    REBOOT_DROP_WAIT = 25  # seconds to wait for the stick to leave USB after a restart command
+
     def _set_state(self, state, message=""):
         with self._lock:
+            # While the modem restarts, its disappearing from USB is expected: report that instead.
+            if self._reboot_started is not None:
+                if state == "connected" or time.monotonic() - self._reboot_started > self.REBOOT_GRACE:
+                    self._reboot_started = None
+                elif state != "error":
+                    state, message = "rebooting", "Modem is restarting; it reconnects by itself"
             if (state, message) != (self.state, self.state_message):
                 log.info("state: %s %s", state, message)
                 self.state, self.state_message, self.state_since = state, message, now_iso()
@@ -115,6 +137,15 @@ class ModemService:
         while not self._stop.is_set():
             try:
                 dev = transport.find_device(backend)
+                if self._reboot_started is not None and not self._reboot_dropped:
+                    # The stick keeps answering for several seconds after AT+CFUN=1,1 before it
+                    # leaves USB. Don't reconnect until it has actually gone (or clearly won't).
+                    if dev is not None and time.monotonic() - self._reboot_started < self.REBOOT_DROP_WAIT:
+                        usb.util.dispose_resources(dev)
+                        self._set_state("rebooting")
+                        self._sleep(1)
+                        continue
+                    self._reboot_dropped = True
                 if dev is None:
                     self._set_state("no_device", "ZTE modem not plugged in")
                 elif dev.idProduct in transport.CDROM_PIDS:
@@ -237,12 +268,20 @@ class ModemService:
 
         self._at("AT+COPS=3,0")
         f = fields(self._at("AT+COPS?").value("+COPS"))
-        net["operator"] = f[2] if len(f) >= 3 else None
+        # Network-supplied names can carry GSM 0x00 padding, which the modem prints as "@".
+        net["operator"] = (f[2].rstrip("@ ").strip() or None) if len(f) >= 3 else None
         act = to_int(f[3]) if len(f) >= 4 else None
         net["technology"] = ACCESS_TECH.get(act) if act is not None else None
         self._at("AT+COPS=3,2")
         f = fields(self._at("AT+COPS?").value("+COPS"))
         net["operator_code"] = f[2] if len(f) >= 3 else None
+
+        # ZTE's own report is more precise than AT+COPS (e.g. EDGE where COPS just says GSM)
+        r = self._at("AT+ZPAS?")
+        f = fields(r.value("+ZPAS")) if r.ok else []
+        if f and f[0].upper() in ZPAS_TECH:
+            net["technology"] = f[0].upper()
+        net["service"] = f[0] if f else None
 
         r = self._at("AT+CGREG?")
         f = fields(r.value("+CGREG")) if r.ok else []
@@ -250,6 +289,7 @@ class ModemService:
         net["data"] = {
             "registration": REG_STATES.get(to_int(f[1]) if len(f) >= 2 else None, "unknown"),
             "attached": r2.ok and r2.value("+CGATT") == "1",
+            **self._data_session(),
         }
         st["network"] = net
 
@@ -320,7 +360,7 @@ class ModemService:
             if not g or not g["complete"] or g["id"] in seen:
                 continue
             seen.add(g["id"])
-            log.info("SMS from %s: %s", g["number"], g["text"][:80])
+            log.info("SMS from %s (%d characters)", g["number"], len(g["text"]))  # never log content: OTPs
             if self.webhook:
                 payload = {"event": "sms.received", "id": g["id"], "from": g["number"], "text": g["text"], "timestamp": g["timestamp"]}
                 threading.Thread(target=self._post_webhook, args=(payload,), daemon=True).start()
@@ -376,7 +416,8 @@ class ModemService:
                 self._at("AT+CUSD=2")  # clear a stale session; the modem rejects new codes while one is pending
             event, holder = threading.Event(), {}
             self._ussd_waiter = (event, holder)
-            log.info("USSD >> %s", code)
+            # menu replies can be PINs, so only the opening code is logged
+            log.info("USSD >> %s", "(menu reply)" if self._ussd_session_open else code)
             try:
                 r = self._at(f'AT+CUSD=1,"{code}",15', timeout=20)
                 if not r.ok:
@@ -396,7 +437,7 @@ class ModemService:
                         raise ATTimeout("no USSD reply from the network; check the inbox in case it answered by SMS")
                 result = holder["result"]
                 self._ussd_session_open = result["session_open"]
-                log.info("USSD << %s", result["text"])
+                log.info("USSD << reply (%d characters%s)", len(result["text"]), ", menu open" if result["session_open"] else "")
                 return result
             finally:
                 self._ussd_waiter = None
@@ -404,6 +445,178 @@ class ModemService:
     def ussd_cancel(self):
         self._ussd_session_open = False
         return self._at("AT+CUSD=2").as_dict()
+
+    # ------------------------------------------------------------ network & data settings
+    def _data_session(self, cid=1):
+        """APN of the context and whether a data session (PDP context) is active, with its IP."""
+        out = {"apn": None, "active": False, "ip": None}
+        r = self._at("AT+CGDCONT?")
+        for line in r.lines if r.ok else []:
+            f = fields(line.split(":", 1)[1]) if line.startswith("+CGDCONT:") else []
+            if len(f) >= 3 and to_int(f[0]) == cid:
+                out["apn"] = f[2]
+        r = self._at("AT+CGACT?")
+        for line in r.lines if r.ok else []:
+            f = fields(line.split(":", 1)[1]) if line.startswith("+CGACT:") else []
+            if len(f) >= 2 and to_int(f[0]) == cid:
+                out["active"] = f[1] == "1"
+        if out["active"]:
+            f = fields(self._at(f"AT+CGPADDR={cid}").value("+CGPADDR"))
+            out["ip"] = f[1] if len(f) >= 2 and f[1] not in ("", "0.0.0.0") else None
+        return out
+
+    def get_settings(self):
+        s = {}
+        ctx = {"cid": 1, "type": "IP", "apn": "", "auth": "none", "username": ""}
+        r = self._at("AT+CGDCONT?")
+        for line in r.lines if r.ok else []:
+            f = fields(line.split(":", 1)[1]) if line.startswith("+CGDCONT:") else []
+            if len(f) >= 3 and to_int(f[0]) == 1:
+                ctx["type"], ctx["apn"] = f[1], f[2]
+        r = self._at("AT$QCPDPP?")
+        for line in r.lines if r.ok else []:
+            f = fields(line.split(":", 1)[1]) if line.startswith("$QCPDPP:") else []
+            if len(f) >= 2 and to_int(f[0]) == 1:
+                ctx["auth"] = {v: k for k, v in AUTH_TYPES.items()}.get(to_int(f[1]), "none")
+                ctx["username"] = f[2] if len(f) >= 3 else ""
+        s["apn"] = ctx
+        s["data"] = self._data_session()
+
+        f = fields(self._at("AT+ZSNT?").value("+ZSNT"))
+        mode = tuple(to_int(x) for x in f[:3]) if len(f) >= 3 else None
+        s["network_mode"] = next((k for k, v in NETWORK_MODES.items() if v == mode), "custom" if mode else None)
+
+        f = fields(self._at("AT+COPS?").value("+COPS"))
+        s["operator_selection"] = {"0": "auto", "1": "manual", "2": "deregistered", "4": "manual"}.get(f[0] if f else "", "unknown")
+
+        r = self._at("AT+CFUN?")
+        s["radio"] = r.ok and r.value("+CFUN") == "1"
+        f = fields(self._at("AT+CSCA?").value("+CSCA"))
+        s["smsc"] = f[0] if f else None
+        return s
+
+    def set_apn(self, apn, pdp_type="IP", auth="none", username="", password=""):
+        apn, pdp_type, auth = apn.strip(), pdp_type.upper(), auth.lower()
+        if not APN_RE.match(apn):
+            raise ValueError("APN may only contain letters, digits, dots, dashes and underscores")
+        if pdp_type not in PDP_TYPES:
+            raise ValueError(f"type must be one of {', '.join(PDP_TYPES)}")
+        if auth not in AUTH_TYPES:
+            raise ValueError("auth must be none, pap or chap")
+        if not (CRED_RE.match(username) and CRED_RE.match(password)):
+            raise ValueError("username and password can't contain quotes or line breaks")
+        r = self._at(f'AT+CGDCONT=1,"{pdp_type}","{apn}"')
+        if not r.ok:
+            raise ModemError(f"setting the APN failed: {r.final}")
+        if auth == "none":
+            self._at("AT$QCPDPP=1,0")
+        else:
+            r = self._at(f'AT$QCPDPP=1,{AUTH_TYPES[auth]},"{password}","{username}"')
+            if not r.ok:
+                raise ModemError(f"setting APN authentication failed: {r.final}")
+        log.info("APN set to %r (%s, auth %s)", apn, pdp_type, auth)
+        self._refresh_now.set()
+        return self.get_settings()
+
+    def test_data(self):
+        """Open a data session on the APN to prove it works, report the IP, then close it again."""
+        with self._net_lock:
+            r = self._at("AT+CGACT=1,1", timeout=90)
+            if not r.ok:
+                return {"ok": False, "ip": None, "error": r.error or r.final}
+            try:
+                session = self._data_session()
+            finally:
+                self._at("AT+CGACT=0,1", timeout=30)
+            self._refresh_now.set()
+            return {"ok": bool(session["ip"]), "ip": session["ip"], "apn": session["apn"],
+                    "error": None if session["ip"] else "the network gave no IP address"}
+
+    def set_network_mode(self, mode):
+        if mode not in NETWORK_MODES:
+            raise ValueError(f"mode must be one of {', '.join(NETWORK_MODES)}")
+        r = self._at("AT+ZSNT=%d,%d,%d" % NETWORK_MODES[mode], timeout=30)
+        if not r.ok:
+            raise ModemError(f"changing the network mode failed: {r.final}")
+        log.info("network mode set to %s", mode)
+        self._refresh_now.set()
+        return {"network_mode": mode}
+
+    def scan_networks(self):
+        """List the operators in range (AT+COPS=?). The modem needs up to a few minutes."""
+        with self._net_lock:
+            r = self._at("AT+COPS=?", timeout=240)
+        if not r.ok:
+            raise ModemError(f"network scan failed: {r.final}")
+        networks = []
+        for m in COPS_ENTRY_RE.finditer(" ".join(r.lines)):
+            act = to_int(m.group(5))
+            networks.append({
+                "status": COPS_STATUS.get(int(m.group(1)), "unknown"), "name": m.group(2), "short_name": m.group(3),
+                "plmn": m.group(4), "technology": ACCESS_TECH.get(act) if act is not None else None, "act": act,
+            })
+        return {"networks": networks}
+
+    def select_operator(self, plmn=None, act=None):
+        if plmn is None:
+            cmd = "AT+COPS=0"
+        else:
+            plmn = str(plmn)
+            if not re.fullmatch(r"\d{5,6}", plmn):
+                raise ValueError("plmn must be 5 or 6 digits, e.g. 00101")
+            cmd = f'AT+COPS=1,2,"{plmn}"' + (f",{int(act)}" if act is not None else "")
+        with self._net_lock:
+            r = self._at(cmd, timeout=120)
+        if not r.ok:
+            raise ModemError(f"registration failed: {r.error or r.final}")
+        log.info("operator selection: %s", "automatic" if plmn is None else plmn)
+        self._refresh_now.set()
+        return {"operator_selection": "auto" if plmn is None else "manual", "plmn": plmn}
+
+    def set_radio(self, on):
+        r = self._at("AT+CFUN=1" if on else "AT+CFUN=4", timeout=30)
+        if not r.ok:
+            raise ModemError(f"switching the radio failed: {r.final}")
+        log.info("radio %s", "on" if on else "off (airplane mode)")
+        self._refresh_now.set()
+        return {"radio": bool(on)}
+
+    def set_smsc(self, number):
+        n = pdu.normalize_number(number)
+        r = self._at(f'AT+CSCA="{n}",{145 if n.startswith("+") else 129}')
+        if not r.ok:
+            raise ModemError(f"setting the SMS centre failed: {r.final}")
+        return {"smsc": n}
+
+    def set_usb_mode(self, cd_enabled):
+        """ZTE AT+ZCDRUN: 8 = start straight in modem mode, 9 = show the virtual CD again. Persists in the stick."""
+        r = self._at("AT+ZCDRUN=9" if cd_enabled else "AT+ZCDRUN=8")
+        if not r.ok:
+            raise ModemError(f"changing the USB start mode failed: {r.final}")
+        log.info("virtual CD at startup %s", "enabled" if cd_enabled else "disabled")
+        return {"cd_enabled": bool(cd_enabled), "modem_says": " ".join(r.lines)}
+
+    def reboot(self):
+        """Restart the modem (AT+CFUN=1,1). It drops off USB and the service reconnects when it's back."""
+        chan = self.chan
+        if chan is None or not chan.alive:
+            raise ServiceUnavailable(self.state_message or "modem not connected")
+        log.info("restarting the modem")
+        with self._lock:
+            self._reboot_started = time.monotonic()
+            self._reboot_dropped = False
+        try:
+            r = self._at("AT+CFUN=1,1", timeout=8)
+            if not r.ok:
+                with self._lock:
+                    self._reboot_started = None
+                raise ModemError(f"the modem refused to restart: {r.final}")
+        except (ATTimeout, ModemGone, usb.core.USBError):
+            pass  # it often resets before it can answer
+        self._set_state("rebooting")
+        chan.alive = False  # end the session now; the run loop waits for the modem to come back
+        chan.close()
+        return {"rebooting": True}
 
     # ------------------------------------------------------------ URCs
     def _on_urc(self, line):
@@ -424,7 +637,7 @@ class ModemService:
                 waiter[1]["result"] = result
                 waiter[0].set()
             else:
-                log.info("unsolicited USSD: %s", result["text"])
+                log.info("unsolicited USSD message (%d characters)", len(result["text"]))
         elif line.startswith(("+CME ERROR", "+CMS ERROR")):
             waiter = self._ussd_waiter
             if waiter and "error" not in waiter[1]:

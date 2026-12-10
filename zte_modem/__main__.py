@@ -41,8 +41,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        server.server_close()  # free the port first so a restart can bind immediately
         service.stop()
-        server.server_close()
 
 
 if __name__ == "__main__":
