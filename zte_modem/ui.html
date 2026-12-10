@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZTE Modem</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2I4MmY2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMWQ0ZWQ4Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz48cmVjdCB4PSIxNSIgeT0iOSIgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyIiByeD0iMiIgZmlsbD0iI2RiZWFmZSIvPjxyZWN0IHg9IjE5IiB5PSIxMi41IiB3aWR0aD0iMyIgaGVpZ2h0PSIzLjUiIHJ4PSIuNSIgZmlsbD0iIzI1NjNlYiIvPjxyZWN0IHg9IjI0IiB5PSIxMi41IiB3aWR0aD0iMyIgaGVpZ2h0PSIzLjUiIHJ4PSIuNSIgZmlsbD0iIzI1NjNlYiIvPjxyZWN0IHg9IjExIiB5PSIyMCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjM2IiByeD0iNiIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjIzIiBjeT0iMjkiIHI9IjMuMiIgZmlsbD0iIzIyYzU1ZSIvPjxyZWN0IHg9IjM5IiB5PSI0NCIgd2lkdGg9IjUuNSIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI0Ni41IiB5PSIzNSIgd2lkdGg9IjUuNSIgaGVpZ2h0PSIyMSIgcng9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI1NCIgeT0iMjYiIHdpZHRoPSI1LjUiIGhlaWdodD0iMzAiIHJ4PSIyIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuNTUiLz48L3N2Zz4=">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMyNTYzZWIiLz48cmVjdCB4PSIyMyIgeT0iOCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE2IiByeD0iMi41IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iMjciIHk9IjEzIiB3aWR0aD0iMy41IiBoZWlnaHQ9IjQiIHJ4PSIxIiBmaWxsPSIjMjU2M2ViIi8+PHJlY3QgeD0iMzMuNSIgeT0iMTMiIHdpZHRoPSIzLjUiIGhlaWdodD0iNCIgcng9IjEiIGZpbGw9IiMyNTYzZWIiLz48cmVjdCB4PSIxOSIgeT0iMjUuNSIgd2lkdGg9IjI2IiBoZWlnaHQ9IjMwIiByeD0iNi41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNSIvPjwvc3ZnPg==">
 <style>
   :root {
     --bg: #f3f4f7; --surface: #ffffff; --surface-2: #f6f7f9; --text: #15171c; --muted: #6b7280; --faint: #a0a6b1;
@@ -38,6 +38,7 @@
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.01em; }
   .brand .logo { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
   .brand .logo svg { width: 17px; height: 17px; }
+  .brand img.logo { display: block; background: none; }
   .conn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--muted); padding: 3px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
   .conn.ok .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
@@ -440,7 +441,7 @@
 <header class="topbar">
   <div class="wrap bar">
     <div class="brand">
-      <span class="logo" data-icon="usb"></span>
+      <img class="logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMyNTYzZWIiLz48cmVjdCB4PSIyMyIgeT0iOCIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE2IiByeD0iMi41IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iMjciIHk9IjEzIiB3aWR0aD0iMy41IiBoZWlnaHQ9IjQiIHJ4PSIxIiBmaWxsPSIjMjU2M2ViIi8+PHJlY3QgeD0iMzMuNSIgeT0iMTMiIHdpZHRoPSIzLjUiIGhlaWdodD0iNCIgcng9IjEiIGZpbGw9IiMyNTYzZWIiLz48cmVjdCB4PSIxOSIgeT0iMjUuNSIgd2lkdGg9IjI2IiBoZWlnaHQ9IjMwIiByeD0iNi41IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNSIvPjwvc3ZnPg==" alt="" width="30" height="30">
       <span>ZTE Modem</span>
       <span class="conn" id="conn"><i class="dot"></i><span id="connText">Connecting</span></span>
     </div>
