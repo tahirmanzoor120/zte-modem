@@ -72,8 +72,12 @@ class UsbAtPort:
         except usb.core.USBTimeoutError:
             return b""
 
-    def write(self, data):
-        self.ep_out.write(data, timeout=5000)
+    def write(self, data, timeout_ms=5000):
+        self.ep_out.write(data, timeout=timeout_ms)
+
+    def set_dtr(self, on):
+        """CDC SET_CONTROL_LINE_STATE (DTR+RTS). Dropping DTR makes the modem hang up a data call."""
+        self.dev.ctrl_transfer(0x21, 0x22, 0x03 if on else 0x00, self.iface, None, timeout=2000)
 
     def release(self):
         if not self._released:
@@ -101,14 +105,15 @@ def _answers_at(port):
     return False
 
 
-def open_at_port(dev, preferred=None):
-    """Find the interface that answers AT. On the MF190 (19d2:0117) that is interface 1."""
+def open_at_port(dev, preferred=None, exclude=()):
+    """Find the interface that answers AT. On the MF190 (19d2:0117) that is interface 1.
+    `exclude` skips interfaces in use elsewhere (the data link's PPP port)."""
     cfg = _active_config(dev)
     vendor = [i.bInterfaceNumber for i in cfg if i.bAlternateSetting == 0 and i.bInterfaceClass == 0xFF]
     order = [preferred] if preferred is not None else [n for n in (1, 2, 0) if n in vendor] + vendor
     tried = set()
     for n in order:
-        if n in tried:
+        if n in tried or n in exclude:
             continue
         tried.add(n)
         try:

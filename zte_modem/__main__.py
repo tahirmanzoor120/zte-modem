@@ -22,6 +22,7 @@ def main():
     p.add_argument("--webhook", default=os.environ.get("ZTE_MODEM_WEBHOOK"), help="POST incoming SMS as JSON to this URL")
     p.add_argument("--delete-from-sim", action="store_true", help="delete messages from the SIM once stored locally")
     p.add_argument("--poll", type=int, default=15, help="status refresh interval in seconds")
+    p.add_argument("--storage-dir", default=None, help="for testing: serve this folder in the Storage tab instead of the memory card")
     p.add_argument("--log-level", default="INFO")
     args = p.parse_args()
 
@@ -31,7 +32,7 @@ def main():
 
     store = Store(args.db)
     service = ModemService(store, iface=args.iface, webhook=args.webhook, delete_from_sim=args.delete_from_sim, poll_interval=args.poll)
-    server = ApiServer((args.host, args.port), service, store, token=args.token)
+    server = ApiServer((args.host, args.port), service, store, token=args.token, storage_dir=args.storage_dir)
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown, daemon=True).start())
 
     service.start()

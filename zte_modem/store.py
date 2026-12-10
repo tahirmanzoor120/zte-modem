@@ -4,7 +4,7 @@ import json
 import os
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from . import pdu
 
@@ -24,6 +24,15 @@ CREATE TABLE IF NOT EXISTS messages (
     concat_total INTEGER,
     concat_seq   INTEGER,
     meta         TEXT
+);
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+CREATE TABLE IF NOT EXISTS data_usage (
+    day  TEXT PRIMARY KEY,                -- local date, YYYY-MM-DD
+    rx   INTEGER NOT NULL DEFAULT 0,      -- bytes received (download)
+    tx   INTEGER NOT NULL DEFAULT 0       -- bytes sent (upload)
 );
 """
 
@@ -151,6 +160,40 @@ class Store:
     def delete_ids(self, ids):
         with self._lock, self._db:
             self._db.executemany("DELETE FROM messages WHERE id = ?", [(i,) for i in ids])
+
+    # ------------------------------------------------------------ settings
+    def get_setting(self, key, default=None):
+        with self._lock:
+            row = self._db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        return json.loads(row["value"]) if row else default
+
+    def set_setting(self, key, value):
+        with self._lock, self._db:
+            self._db.execute("INSERT INTO settings (key, value) VALUES (?, ?)"
+                             " ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, json.dumps(value)))
+
+    # ------------------------------------------------------------ data usage
+    def add_usage(self, rx, tx):
+        with self._lock, self._db:
+            self._db.execute("INSERT INTO data_usage (day, rx, tx) VALUES (?, ?, ?) ON CONFLICT(day)"
+                             " DO UPDATE SET rx = rx + excluded.rx, tx = tx + excluded.tx",
+                             (date.today().isoformat(), int(rx), int(tx)))
+
+    def usage_summary(self):
+        today = date.today()
+        with self._lock:
+            rows = self._db.execute("SELECT day, rx, tx FROM data_usage").fetchall()
+        out = {k: {"rx": 0, "tx": 0} for k in ("today", "month", "total")}
+        for r in rows:
+            buckets = ["total"]
+            if r["day"] == today.isoformat():
+                buckets.append("today")
+            if r["day"][:7] == today.isoformat()[:7]:
+                buckets.append("month")
+            for b in buckets:
+                out[b]["rx"] += r["rx"]
+                out[b]["tx"] += r["tx"]
+        return out
 
     @staticmethod
     def pdu_hash(pdu_hex):

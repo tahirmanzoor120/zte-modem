@@ -26,8 +26,13 @@ directly over USB with libusb.
 - **Webhook.** Optionally POST every received SMS as JSON to a URL you choose.
 - **USSD.** Balance checks and menus, including replies to interactive menus.
 - **AT console.** Send any AT command from the browser or the API.
+- **Mobile data.** Dials the stick over PPP and makes it the Mac's internet connection, kept up
+  and reconnected automatically. The dashboard shows the IP, uptime or downtime, live
+  download and upload speed with a 3-minute chart, and data used per session, day and month.
+- **Memory card.** Browse the stick's microSD card, preview photos, download, upload (drag
+  and drop, with progress), rename, delete, make folders, and eject the card safely.
 - **Network settings.** APN (with PAP/CHAP), a data-connection test, 2G/3G mode, operator
-  scan and manual selection, airplane mode, SMS centre.
+  scan and manual selection, airplane mode, SMS centre, and the SIM's own number.
 - **Self-healing.** If the modem's AT port stops answering, the service drops it and reconnects.
 - **Private logs.** SMS text, USSD replies and menu inputs (such as PINs) are never logged.
 - **Safe by default.** Listens on localhost only and refuses cross-site requests,
@@ -55,6 +60,48 @@ Then open **http://localhost:8765**.
 `run.sh` creates the virtual environment and installs dependencies on first run.
 Any options you add are passed through to the service (see [Configuration](#configuration)).
 
+## Mobile data
+
+The stick can be this Mac's internet connection. macOS's built-in `pppd` does the dial-up, and
+it must run as root, so mobile data needs a one-time setup:
+
+```sh
+sudo ./install-ppp-helper.sh             # install
+sudo ./install-ppp-helper.sh --uninstall # remove
+```
+
+This installs `ppp-helper/zte-modem-ppp-helper` root-owned in `/Library/PrivilegedHelperTools`,
+and adds `/etc/sudoers.d/zte-modem`, which lets your account (and only yours) run that one
+script as root without a password. The helper does three things, and checks every argument:
+it runs `pppd` on the pseudo-terminal the service provides, makes the link the primary
+connection (routes and DNS), and removes those again when the link ends.
+
+Then turn on **Keep mobile data connected** in Settings, or on the dashboard's Mobile data card.
+The setting is remembered, so data comes back after a modem restart or a service restart.
+
+While it's on:
+
+- **All of the Mac's traffic** goes over the stick and counts against your mobile data. Wi-Fi
+  and Ethernet stay connected but stop carrying traffic. Turn mobile data off to go back.
+- If the link drops, it redials after 5 seconds, backing off to once a minute.
+- Data use is counted from the `ppp0` interface and stored per day.
+
+How it works: the modem's second vendor interface (#2) is its dial-up port. The service dials
+`ATD*99#` there, then bridges the USB endpoints to a pseudo-terminal, because `pppd` needs a
+tty and macOS offers no driver for this stick. To hang up it drops DTR (the MF190 ignores `+++`).
+
+## Memory card
+
+The MF190 has a microSD slot. In modem mode the stick exposes a card reader ("ZTE MMC Storage")
+next to its virtual CD, and macOS mounts a card in it like any other disk. The Storage tab finds
+that volume under the stick and works inside it: every path is resolved against the card and
+refused if it would leave it. Uploads are written to a temporary file and renamed when complete,
+so an interrupted upload never leaves half a file. Files are always downloaded as attachments;
+only common image formats are shown inline, in a sandbox, so a file on the card can't run as a
+web page. The card needs a file system macOS reads (FAT32 or exFAT, as phones use).
+
+To try the tab without a card, start the service with `--storage-dir <folder>`.
+
 ## Running in the background
 
 Install a LaunchAgent so the service starts at login and restarts if it stops:
@@ -78,8 +125,12 @@ The page at `http://localhost:8765` has:
 - **Send SMS**, with a live count of characters, encoding and number of messages
 - **USSD**, which keeps the session open for menu replies, plus a cancel button
 - **AT console**
-- **Settings**: APN and a data-connection test, network mode (2G/3G), operator scan and
-  manual selection, radio on/off, SMS centre, the stick's start mode, and a restart button
+- **Mobile data** card: on/off, IP, connected or offline time, live speeds with a chart, and
+  data used this session, today, this month and in total
+- **Storage**: the microSD card's files, with upload, download, photo preview, rename, delete
+  and new folder, plus free space and a safe-eject button
+- **Settings**: mobile data on/off, APN and a data-connection test, network mode (2G/3G), operator scan and
+  manual selection, radio on/off, the SIM's own number, SMS centre, the stick's start mode, and a restart button
 
 It follows your system's light or dark appearance.
 
@@ -113,6 +164,17 @@ All endpoints return JSON. `POST` and `DELETE` requests must send `Content-Type:
 | `POST` | `/api/at` | `{"command"}` | Send a raw AT command |
 | `GET` | `/api/settings` | | APN, data session, network mode, operator selection, radio, SMS centre |
 | `POST` | `/api/settings/apn` | `{"apn", "type", "auth", "username", "password"}` | Set the APN (`type` `IP`/`IPV6`, `auth` `none`/`pap`/`chap`) |
+| `GET` | `/api/data` | | Mobile data state: IP, uptime, speeds, usage and the last 3 minutes of samples |
+| `POST` | `/api/data` | `{"on": true}` | Turn mobile data on (kept connected) or off |
+| `POST` | `/api/settings/own-number` | `{"number": "+1555…"}` | Store the SIM's own number (on the SIM, or on this Mac if the SIM refuses); empty clears it |
+| `GET` | `/api/storage` | | Memory card state (`ready`, `no_card`, `unmounted`, `unreadable`, `no_reader`), name, size and free space |
+| `GET` | `/api/storage/files?path=/DCIM` | | List a folder (`&hidden=1` includes hidden files) |
+| `GET` | `/api/storage/download?path=/DCIM/a.jpg` | | Download a file (`&preview=1` shows JPEG/PNG/GIF/WebP/BMP inline) |
+| `POST` | `/api/storage/upload?path=/DCIM&name=a.jpg` | raw file bytes | Upload with `Content-Type: application/octet-stream`; add `&overwrite=1` to replace |
+| `POST` | `/api/storage/mkdir` | `{"path": "/", "name": "Photos"}` | Make a folder |
+| `POST` | `/api/storage/rename` | `{"path": "/a.jpg", "name": "b.jpg"}` | Rename a file or folder |
+| `DELETE` | `/api/storage/files?path=/old` | | Delete a file, or a folder with everything in it |
+| `POST` | `/api/storage/mount`, `/api/storage/eject` | | Mount the card, or unmount it so it can be removed |
 | `POST` | `/api/data/test` | | Open a data session, report the IP, close it again |
 | `POST` | `/api/settings/network-mode` | `{"mode"}` | `auto`, `prefer_3g`, `prefer_2g`, `3g` or `2g` |
 | `POST` | `/api/network/scan` | | List operators in range (takes up to a few minutes) |
@@ -287,12 +349,24 @@ If the same code works with the SIM in a phone, run with `--log-level DEBUG` and
 interface. After two unanswered commands the service drops the port and reconnects; the log
 shows "AT port stopped responding". If it keeps happening, unplug and replug the stick.
 
+**Mobile data says "Setup needed".** Run `sudo ./install-ppp-helper.sh` once (see Mobile data).
+
+**Mobile data keeps reconnecting.** Check the APN in Settings with mobile data off, using
+"Test connection". With `--log-level DEBUG` the log shows `pppd`'s own messages.
+
+**No internet after turning mobile data off.** The helper removes its routes and DNS when the
+link ends. If the service was killed hard, run
+`sudo /Library/PrivilegedHelperTools/zte-modem-ppp-helper down`, or toggle Wi-Fi.
+
+**Storage says "No memory card" with a card inserted.** Reseat the card, or use Restart modem in
+Settings: some sticks only look for a card when they start.
+
 **Debugging.** `--log-level DEBUG` logs every AT command, response and unsolicited message.
 
 ## Limitations
 
-- The service doesn't route your Mac's internet through the stick (no PPP dial-up or network
-  interface). It can set the APN and test that a data session gets an IP address.
+- Mobile data needs the one-time root setup above, and is IPv4 only.
+- On EDGE the link is slow (a few hundred kbit/s at best).
 - Voice calls aren't handled; incoming calls are only logged.
 - Received multipart messages are merged by sender, reference number and part count. If one
   sender reuses a reference number, two messages can very rarely be merged by mistake.
@@ -303,17 +377,22 @@ shows "AT port stopped responding". If it keeps happening, unplug and replug the
 zte_modem/
   __main__.py     command-line entry point
   transport.py    libusb access and AT-port detection
-  modeswitch.py   eject the virtual CD to switch into modem mode
+  modeswitch.py   find the stick's CD and card reader; eject the CD to switch into modem mode
   at.py           AT command channel and unsolicited-message routing
   pdu.py          SMS PDU encoder and decoder (GSM 7-bit, UCS-2, multipart)
   store.py        SQLite message store
   service.py      modem lifecycle, status, SMS and USSD
+  ppp.py          mobile data: dial, USB-to-pty bridge, pppd supervision, traffic stats
+  storage.py      memory card: find the card's volume, safe file operations inside it
   server.py       HTTP API and request protections
   ui.html         web UI
 tests/
   test_pdu.py     PDU tests, including published reference messages
+  test_storage.py memory-card file operations, including path-escape attempts
 run.sh            start the service (creates the virtual environment on first run)
 install-agent.sh  install or remove the LaunchAgent
+install-ppp-helper.sh  one-time root setup for mobile data
+ppp-helper/       the root helper that runs pppd and sets routes and DNS
 ```
 
 ## Development

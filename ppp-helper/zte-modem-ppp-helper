@@ -1,0 +1,80 @@
+#!/bin/bash
+# zte-modem PPP helper. Installed root-owned in /Library/PrivilegedHelperTools by install-ppp-helper.sh,
+# and the only command the service may run as root (see /etc/sudoers.d/zte-modem).
+# Every argument is validated; nothing passed in is ever run as a command.
+#
+#   check                                   exit 0 if callable (used to detect the install)
+#   run  <pty>                              run pppd on the pseudo-terminal the service bridged to the modem
+#   up   <ppp-iface> <local> <remote> [dns] make the link the Mac's primary connection (routes + DNS)
+#   down                                    remove what "up" published (also done when "run" ends)
+set -u
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+SVC="State:/Network/Service/zte-modem-ppp"
+IP_RE='^([0-9]{1,3}\.){3}[0-9]{1,3}$'
+
+cleanup() {
+  scutil >/dev/null 2>&1 <<EOF
+remove $SVC/IPv4
+remove $SVC/DNS
+EOF
+}
+
+case "${1:-}" in
+  check)
+    exit 0
+    ;;
+
+  run)
+    tty="${2:-}"
+    [[ "$tty" =~ ^/dev/ttys[0-9]{3,4}$ ]] && [ -c "$tty" ] || { echo "invalid pty: $tty" >&2; exit 2; }
+    # No defaultroute: "up" publishes the link to configd so macOS itself makes it primary.
+    /usr/sbin/pppd "$tty" 460800 local noauth nodetach noipdefault ipcp-accept-local ipcp-accept-remote \
+      usepeerdns novj lcp-echo-interval 20 lcp-echo-failure 4 logfd 1 ipparam zte-modem &
+    pid=$!
+    trap 'kill -TERM "$pid" 2>/dev/null' TERM INT HUP
+    wait "$pid"             # returns early if a trapped signal arrives...
+    wait "$pid" 2>/dev/null # ...so wait again for pppd to finish hanging up
+    rc=$?
+    cleanup
+    exit "$rc"
+    ;;
+
+  up)
+    iface="${2:-}" local="${3:-}" remote="${4:-}"
+    [[ "$iface" =~ ^ppp[0-9]{1,2}$ ]] || { echo "invalid interface" >&2; exit 2; }
+    [[ "$local" =~ $IP_RE && "$remote" =~ $IP_RE ]] || { echo "invalid address" >&2; exit 2; }
+    dns=""
+    for d in "${@:5}"; do
+      [[ "$d" =~ $IP_RE ]] || { echo "invalid DNS address" >&2; exit 2; }
+      dns="$dns $d"
+    done
+    {
+      echo "d.init"
+      echo "d.add Addresses * $local"
+      echo "d.add DestAddresses * $remote"
+      echo "d.add InterfaceName $iface"
+      echo "d.add Router $remote"
+      echo "d.add OverridePrimary # 1"
+      echo "set $SVC/IPv4"
+      if [ -n "$dns" ]; then
+        echo "d.init"
+        echo "d.add ServerAddresses *$dns"
+        echo "set $SVC/DNS"
+      fi
+    } | scutil
+    # Belt and braces: two /1 routes beat any default route. They vanish with the interface.
+    route -n add -net 0.0.0.0/1 -interface "$iface" >/dev/null 2>&1
+    route -n add -net 128.0.0.0/1 -interface "$iface" >/dev/null 2>&1
+    exit 0
+    ;;
+
+  down)
+    cleanup
+    exit 0
+    ;;
+
+  *)
+    echo "usage: $0 check | run <pty> | up <iface> <local> <remote> [dns...] | down" >&2
+    exit 2
+    ;;
+esac

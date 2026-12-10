@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZTE Modem</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2I4MmY2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMWQ0ZWQ4Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz48cmVjdCB4PSIxNSIgeT0iOSIgd2lkdGg9IjE2IiBoZWlnaHQ9IjEyIiByeD0iMiIgZmlsbD0iI2RiZWFmZSIvPjxyZWN0IHg9IjE5IiB5PSIxMi41IiB3aWR0aD0iMyIgaGVpZ2h0PSIzLjUiIHJ4PSIuNSIgZmlsbD0iIzI1NjNlYiIvPjxyZWN0IHg9IjI0IiB5PSIxMi41IiB3aWR0aD0iMyIgaGVpZ2h0PSIzLjUiIHJ4PSIuNSIgZmlsbD0iIzI1NjNlYiIvPjxyZWN0IHg9IjExIiB5PSIyMCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjM2IiByeD0iNiIgZmlsbD0iI2ZmZiIvPjxjaXJjbGUgY3g9IjIzIiBjeT0iMjkiIHI9IjMuMiIgZmlsbD0iIzIyYzU1ZSIvPjxyZWN0IHg9IjM5IiB5PSI0NCIgd2lkdGg9IjUuNSIgaGVpZ2h0PSIxMiIgcng9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI0Ni41IiB5PSIzNSIgd2lkdGg9IjUuNSIgaGVpZ2h0PSIyMSIgcng9IjIiIGZpbGw9IiNmZmYiLz48cmVjdCB4PSI1NCIgeT0iMjYiIHdpZHRoPSI1LjUiIGhlaWdodD0iMzAiIHJ4PSIyIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuNTUiLz48L3N2Zz4=">
 <style>
   :root {
     --bg: #f3f4f7; --surface: #ffffff; --surface-2: #f6f7f9; --text: #15171c; --muted: #6b7280; --faint: #a0a6b1;
@@ -49,7 +50,9 @@
   nav.tabs a:hover { color: var(--text); }
   nav.tabs a.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
   .mini { justify-self: end; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
-  @media (max-width: 1120px) { nav.tabs a { padding: 6px 11px; } .mini > span:first-child { display: none; } }
+  .brand { white-space: nowrap; }
+  @media (max-width: 1320px) { nav.tabs a { padding: 6px 11px; } .mini > span:first-child { display: none; } }
+  @media (max-width: 1120px) { nav.tabs a { padding: 6px 9px; gap: 6px; } }
   @media (max-width: 920px) {
     .bar { grid-template-columns: 1fr auto; height: auto; padding: 10px 0; }
     nav.tabs { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
@@ -281,6 +284,106 @@
   /* ---------- settings ---------- */
   a.chip { text-decoration: none; }
   a.chip:hover { border-color: var(--accent); color: var(--accent); }
+  /* ---------- storage ---------- */
+  .files { position: relative; overflow: hidden; }
+  .fhead:empty { display: none; }
+  .fhead { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .sdart { width: 40px; height: 50px; flex: none; position: relative; border-radius: 4px 14px 4px 4px; background: linear-gradient(145deg, #475569, #1e293b); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .sdart::before { content: ""; position: absolute; left: 7px; right: 12px; top: 6px; height: 11px; background: repeating-linear-gradient(90deg, #fbbf24 0 3px, transparent 3px 6px); border-radius: 1px; }
+  .sdart::after { content: "SD"; position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 10px; font-weight: 800; color: rgba(255,255,255,.75); letter-spacing: .05em; }
+  .sdart.lg { width: 64px; height: 80px; border-radius: 6px 22px 6px 6px; } .sdart.lg::before { left: 11px; right: 18px; top: 9px; height: 17px; background: repeating-linear-gradient(90deg, #fbbf24 0 4px, transparent 4px 8px); } .sdart.lg::after { font-size: 14px; bottom: 12px; }
+  .sdart.off { background: linear-gradient(145deg, #9ca3af, #6b7280); opacity: .55; }
+  .cap { flex: 1; min-width: 220px; }
+  .cap .t { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 16px; }
+  .cap .meter { max-width: 420px; }
+  .cap small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .ftools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .crumbs { display: flex; align-items: center; gap: 2px; padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .crumbs a { color: var(--muted); text-decoration: none; padding: 3px 7px; border-radius: 6px; cursor: pointer; }
+  .crumbs a:hover { background: var(--surface-2); color: var(--text); } .crumbs a.cur { color: var(--text); font-weight: 600; }
+  .crumbs .sep { color: var(--faint); }
+  .crumbs label { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; cursor: pointer; }
+  .ftable { width: 100%; border-collapse: collapse; }
+  .ftable th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .ftable td { padding: 7px 14px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .ftable tr:last-child td { border-bottom: 0; }
+  .ftable tbody tr:hover td { background: var(--surface-2); }
+  .ftable td.sz, .ftable td.dt { color: var(--muted); white-space: nowrap; width: 1%; }
+  .ftable th.r, .ftable td.sz { text-align: right; }
+  .fname { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .fname a, .fname span.n { color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .fname a:hover { color: var(--accent); }
+  .ftype { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--surface-2); color: var(--muted); }
+  .ftype svg { width: 17px; height: 17px; }
+  .ftype.folder { background: var(--accent-soft); color: var(--accent); } .ftype.image { background: var(--ok-soft); color: var(--ok); }
+  .ftype.audio, .ftype.video { background: rgba(124, 58, 237, .12); color: #7c3aed; } .ftype.archive, .ftype.app { background: var(--warn-soft); color: var(--warn); }
+  .ftype.doc { background: rgba(13, 148, 136, .12); color: #0d9488; }
+  .ftable td.acts { width: 1%; white-space: nowrap; text-align: right; }
+  .ftable td.acts .btn { opacity: 0; transition: opacity .15s; } .ftable tr:hover td.acts .btn, .ftable td.acts .btn:focus-visible { opacity: 1; }
+  @media (hover: none) { .ftable td.acts .btn { opacity: 1; } }
+  @media (max-width: 760px) { .ftable .dt { display: none; } }
+  .files.drag::after { content: "Drop files to upload them here"; position: absolute; inset: 8px; border: 2px dashed var(--accent); border-radius: 12px; background: color-mix(in srgb, var(--surface) 85%, transparent); display: grid; place-items: center; font-weight: 600; color: var(--accent); font-size: 15px; z-index: 3; }
+  .uploads { border-top: 1px solid var(--line); padding: 12px 20px 14px; display: grid; gap: 10px; }
+  .upl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; font-size: 13px; }
+  .upl .n { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .upl .n svg { width: 14px; height: 14px; color: var(--muted); } .upl .p { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .upl .meter { grid-column: 1 / -1; margin-top: 2px; } .upl.done .meter i { background: var(--ok); } .upl.failed .meter i { background: var(--bad); }
+  .upl.failed .p { color: var(--bad); }
+  .lightbox { position: fixed; inset: 0; background: rgba(8, 10, 14, .82); display: grid; place-items: center; z-index: 60; padding: 24px; }
+  .lightbox[hidden] { display: none; }
+  .lightbox figure { margin: 0; display: grid; gap: 12px; justify-items: center; }
+  .lightbox img { max-width: 92vw; max-height: 80vh; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); background: #fff; }
+  .lightbox figcaption { display: flex; align-items: center; gap: 12px; color: #e8eaef; font-size: 14px; }
+  .lightbox figcaption .btn { color: var(--text); }
+
+  /* ---------- mobile data card ---------- */
+  .dcard { margin-top: 16px; }
+  .dcard .card-h .sub { display: flex; align-items: center; gap: 10px; }
+  .viz { --dl: #257de0; --ul: #f47230; }
+  @media (prefers-color-scheme: dark) { .viz { --dl: #338ced; --ul: #e76624; } }
+  .dgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 28px; align-items: stretch; }
+  @media (max-width: 960px) { .dgrid { grid-template-columns: 1fr; } }
+  .dstats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+  .dstat { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); min-width: 0; }
+  .dstat .k { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .dstat .v { margin-top: 4px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dstat .v.mono { font-family: var(--mono); font-size: 17px; }
+  .dstat .s { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .sw.dl { background: var(--dl); } .sw.ul { background: var(--ul); }
+  .chartbox { display: flex; flex-direction: column; min-width: 0; }
+  .chart-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
+  .chart-h b { font-weight: 600; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .plot { position: relative; flex: 1; min-height: 150px; margin-top: 10px; }
+  .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .plot .gl { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .plot .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .plot .ln.dl { stroke: var(--dl); } .plot .ln.ul { stroke: var(--ul); }
+  .plot .ar.dl { fill: var(--dl); opacity: .10; }
+  .plot .ymax { position: absolute; left: 0; top: -2px; font-size: 11px; color: var(--faint); background: var(--surface); padding-right: 6px; transform: translateY(-50%); }
+  .plot .xh { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--faint); pointer-events: none; display: none; }
+  .plot .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--surface); transform: translate(-50%, -50%); pointer-events: none; display: none; box-sizing: content-box; }
+  .plot .ptip { position: absolute; top: 6px; padding: 7px 10px; border-radius: 8px; background: var(--tip-bg); color: var(--tip-fg); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; display: none; z-index: 2; font-variant-numeric: tabular-nums; }
+  .plot .ptip .sw { margin-right: 6px; }
+  .plot .dot.dl { background: var(--dl); } .plot .dot.ul { background: var(--ul); }
+  .xaxis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--faint); }
+  .usage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 18px; border-top: 1px solid var(--line); }
+  .usage > div { padding: 12px 0 0 16px; border-left: 1px solid var(--line); }
+  .usage > div:first-child { border-left: 0; padding-left: 0; }
+  .usage .k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+  .usage .v { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .usage .v small { font-weight: 500; color: var(--muted); font-size: 12px; }
+  .dempty { display: flex; align-items: center; gap: 16px; }
+  .dempty .ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--surface-2); color: var(--faint); flex: none; }
+  .dempty.warn .ic { color: var(--warn); background: var(--warn-soft); }
+  .dempty .ic svg { width: 24px; height: 24px; }
+  .dempty b { display: block; font-size: 16px; }
+  .dempty span { color: var(--muted); font-size: 13px; }
+  .cmd { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 12px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line); font-family: var(--mono); font-size: 13px; }
+
   .settings { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .settings .col { display: grid; gap: 16px; }
   @media (max-width: 960px) { .settings { grid-template-columns: 1fr; } }
@@ -346,6 +449,7 @@
       <a href="#messages" data-tab="messages"><i data-icon="chat"></i><span>Messages</span></a>
       <a href="#ussd" data-tab="ussd"><i data-icon="dialpad"></i><span>USSD</span></a>
       <a href="#console" data-tab="console"><i data-icon="terminal"></i><span>AT Console</span></a>
+      <a href="#storage" data-tab="storage"><i data-icon="sd"></i><span>Storage</span></a>
       <a href="#settings" data-tab="settings"><i data-icon="gear"></i><span>Settings</span></a>
     </nav>
     <div class="mini" id="mini" data-tip-pos="below"></div>
@@ -356,6 +460,10 @@
   <!-- ================= Dashboard ================= -->
   <section class="tab" id="tab-dashboard">
     <div class="card hero" id="hero"></div>
+    <div class="card dcard viz">
+      <div class="card-h"><i data-icon="data"></i>Mobile data <span class="sub" id="dataHead"></span></div>
+      <div class="card-b" id="dataCard"></div>
+    </div>
     <div class="grid">
       <div class="card">
         <div class="card-h"><i data-icon="sim"></i>SIM card</div>
@@ -456,6 +564,15 @@
   </section>
 
   <!-- ================= Settings ================= -->
+  <section class="tab" id="tab-storage">
+    <div class="card files" id="files">
+      <div class="fhead" id="fhead"></div>
+      <div id="fbody"><div class="card-b"><div class="skeleton"></div></div></div>
+      <div class="uploads" id="uploads" hidden></div>
+    </div>
+    <input type="file" id="fileInput" multiple hidden>
+  </section>
+
   <section class="tab" id="tab-settings">
     <div class="settings">
       <div class="col">
@@ -463,6 +580,10 @@
           <div class="card-h"><i data-icon="globe"></i>Mobile data</div>
           <div class="card-b">
             <div id="dataState"><div class="skeleton" style="height:70px"></div></div>
+            <div class="row" style="border-top:0;padding-top:0;margin-bottom:14px">
+              <div><b>Keep mobile data connected</b><span class="d">Dials the stick and makes it your Mac's internet connection. It reconnects by itself if the link drops, and comes back on after a restart.</span></div>
+              <button class="switch data-toggle" id="dataSw" aria-label="Mobile data"></button>
+            </div>
             <form class="form" id="apnForm" autocomplete="off">
               <label class="field full">APN <input id="apn" placeholder="e.g. internet" spellcheck="false">
                 <small>The access point name from your operator. Many operators simply use <code>internet</code>.</small></label>
@@ -476,8 +597,8 @@
               </div>
             </form>
             <div id="dataResult"></div>
-            <p class="lead" style="margin:16px 0 0">"Test connection" opens a data session to check the APN gets an IP address, then closes it.
-              The service controls the stick over its AT port; it doesn't route your Mac's internet through it.</p>
+            <p class="lead" style="margin:16px 0 0">"Test connection" opens a short data session to check the APN gets an IP address, then closes it.
+              While mobile data is on, all of the Mac's traffic goes over the stick and counts against your mobile data.</p>
           </div>
         </div>
 
@@ -507,6 +628,11 @@
               <button class="switch" id="radioSw" aria-label="Radio"></button>
             </div>
             <div class="row" style="display:block">
+              <b>SIM number</b><span class="d">Your own phone number. Most SIMs don't come with it filled in. It's written to the SIM's "own number" list, so phones that read the SIM see it too; if the SIM doesn't allow that, it's kept on this Mac.</span>
+              <form class="inline" id="ownForm"><label class="field"><input id="ownNum" placeholder="+15551234567" inputmode="tel" spellcheck="false"></label><button class="btn">Save</button></form>
+              <div class="d" id="ownWhere" style="margin-top:6px"></div>
+            </div>
+            <div class="row" style="display:block">
               <b>SMS centre</b><span class="d">The operator's message centre. Only change it if sending fails.</span>
               <form class="inline" id="smscForm"><label class="field"><input id="smsc" spellcheck="false"></label><button class="btn">Save</button></form>
             </div>
@@ -529,6 +655,7 @@
   </section>
 </main>
 <div id="toasts"></div>
+<div class="lightbox" id="lightbox" hidden></div>
 
 <script>
 /* ================================================================ helpers */
@@ -558,6 +685,18 @@ const ICONS = {
   layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
   power: '<path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  sd: '<path d="M8 2h9a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7z"/><path d="M10 6v3M13 6v3M16 6v3"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  folderPlus: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  upload: '<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>',
+  eject: '<path d="M12 4 4 14h16z"/><path d="M4 19h16"/>',
 };
 const PHONE_PATH = '<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>';
 const icon = (n) => `<svg class="i" viewBox="0 0 24 24">${ICONS[n] || ""}</svg>`;
@@ -624,7 +763,7 @@ function ago(iso) {
 }
 
 /* ================================================================ tabs */
-const TABS = ["dashboard", "messages", "ussd", "console", "settings"];
+const TABS = ["dashboard", "messages", "ussd", "console", "storage", "settings"];
 let currentTab = "dashboard";
 function showTab() {
   const t = location.hash.slice(1);
@@ -634,6 +773,7 @@ function showTab() {
   if (currentTab === "console") setTimeout(() => $("#tinput").focus(), 0);
   if (currentTab === "messages") scrollThread(true);
   if (currentTab === "settings") loadSettings();
+  if (currentTab === "storage") loadStorage(true);
 }
 window.addEventListener("hashchange", showTab);
 
@@ -666,9 +806,13 @@ function renderStatus(s) {
     const regChip = net.registered
       ? `<span class="chip ${reg === "roaming" ? "warn" : "ok"}"><i class="dot" style="background:currentColor"></i>${reg === "roaming" ? "Roaming" : "Home network"}</span>`
       : `<span class="chip ${reg === "searching" ? "warn" : "bad"}"><i class="dot" style="background:currentColor"></i>${esc(reg.replace(/^./, (c) => c.toUpperCase()))}</span>`;
-    const data = net.data || {};
+    const data = net.data || {}, link = s.data_link || {};
     // "attached" only means the network accepts data from this SIM; a session needs a working APN
-    const dataChip = data.active
+    const dataChip = link.state === "connected"
+      ? `<a class="chip ok" href="#settings" data-tip="IP ${esc(link.ip || "")} · ${esc(link.iface || "")}">${icon("data")}Online</a>`
+      : link.wanted
+        ? `<a class="chip warn" href="#settings" data-tip="${esc(link.message || "")}">${icon("data")}${esc((DATA_STATE[link.state] || ["", "Connecting"])[1])}</a>`
+      : data.active
       ? `<a class="chip accent" href="#settings" data-tip="IP ${esc(data.ip || "")} · APN ${esc(data.apn || "")}">${icon("data")}Data connected</a>`
       : data.attached
         ? `<a class="chip" href="#settings" data-tip="The network accepts data from this SIM,&#10;but no data session is open.&#10;Click to set up the APN.">${icon("data")}Data off · APN ${esc(data.apn || "not set")}</a>`
@@ -695,7 +839,9 @@ function renderStatus(s) {
       <div><div class="title-lg">${simOk ? esc(net.operator || "SIM ready") : "No usable SIM"}</div>
       <span class="chip ${simOk ? "ok" : sim.state ? "bad" : ""}" style="margin-top:6px">${esc(simOk ? "Ready" : sim.state || "Unknown")}</span></div></div>
     <div class="rows">
-      <div><span>Number</span><span>${esc(sim.number || "Not stored on SIM")}</span></div>
+      <div><span>Number</span><span>${sim.number
+        ? `${esc(sim.number)}${sim.number_source === "mac" ? ` <span class="muted" data-tip="This SIM doesn't allow storing its number,&#10;so it's saved on this Mac">(on Mac)</span>` : ""}`
+        : `<a href="#settings" data-focus="ownNum">Add your number</a>`}</span></div>
       <div><span>IMSI</span><span class="mono">${esc(sim.imsi || "—")}</span></div>
       <div><span>ICCID</span><span class="mono">${esc(sim.iccid || "—")}</span></div>
       <div style="display:block"><div style="display:flex;justify-content:space-between"><span class="muted">SMS storage</span><span>${st ? `${st.used} / ${st.total}` : "—"}</span></div>
@@ -715,6 +861,7 @@ function renderStatus(s) {
     </div>`;
 
   $("#updated").textContent = s.updated_at ? `Updated ${ago(s.updated_at)}` : "";
+  if (s.data_link && !dataFresh()) renderData(s.data_link);
   renderPhoneBar();
   if (!termBannerShown && dev.model) termBanner();
 }
@@ -723,6 +870,359 @@ async function loadStatus() {
   try { renderStatus(await api("/api/status")); }
   catch (e) { renderStatus({ service: { state: "offline", message: e.message } }); }
 }
+
+/* ================================================================ mobile data */
+const DATA_STATE = {
+  connected: ["ok", "Connected"], dialing: ["warn", "Dialing"], negotiating: ["warn", "Connecting"],
+  reconnecting: ["warn", "Reconnecting"], waiting: ["warn", "Waiting for modem"], needs_setup: ["bad", "Setup needed"], off: ["", "Off"],
+};
+const WINDOW = 180;  // seconds of history in the chart
+let dataLink = null, dataAt = 0, hoverFrac = null, plotState = null;
+const dataFresh = () => Date.now() - dataAt < 5000;
+function fmtBytes(b) {
+  b = b || 0;
+  const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return `${b >= 100 || i === 0 ? Math.round(b) : b.toFixed(1)} ${u[i]}`;
+}
+function fmtRate(bps) {
+  bps = bps || 0;
+  if (bps < 1000) return `${Math.round(bps)} bit/s`;
+  if (bps < 1e6) return `${(bps / 1e3).toFixed(bps < 1e4 ? 1 : 0)} kbit/s`;
+  return `${(bps / 1e6).toFixed(bps < 1e7 ? 2 : 1)} Mbit/s`;
+}
+function fmtDur(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
+}
+const since = (iso) => (iso ? (Date.now() - new Date(iso)) / 1000 : 0);
+function niceMax(v) {
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  return [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= v) || 10 * p;
+}
+function usageRow(u) {
+  u = u || {};
+  const cell = (k, x) => `<div><div class="k">${k}</div><div class="v">${fmtBytes((x || {}).rx)} <small>↓</small> · ${fmtBytes((x || {}).tx)} <small>↑</small></div></div>`;
+  return `<div class="usage">${cell("Today", u.today)}${cell("This month", u.month)}${cell("All time", u.total)}</div>`;
+}
+
+function renderData(d) {
+  dataLink = d;
+  const [cls, label] = DATA_STATE[d.state] || ["", d.state];
+  $("#dataHead").innerHTML = `<span class="chip ${cls}"><i class="dot" style="background:currentColor"></i>${esc(label)}</span>
+    <button class="switch data-toggle ${d.wanted ? "on" : ""}" aria-label="Mobile data" data-tip="${d.wanted ? "Turn mobile data off" : "Turn mobile data on"}" data-tip-pos="below"></button>`;
+  $("#dataSw").classList.toggle("on", !!d.wanted);
+  const tb = $("#testData"); if (tb) { tb.disabled = !!d.wanted; tb.dataset.tip = d.wanted ? "Mobile data is on, which already proves the APN" : ""; if (!d.wanted) delete tb.dataset.tip; }
+  const box = $("#dataCard");
+  if (d.state === "connected") {
+    const r = d.rate || {}, ss = d.session || {};
+    box.innerHTML = `<div class="dgrid">
+      <div class="dstats">
+        <div class="dstat"><div class="k">IP address</div><div class="v mono" title="${esc(d.ip || "")}">${esc(d.ip || "—")}</div>
+          <div class="s">${esc(d.iface || "")}${d.dns && d.dns.length ? " · DNS " + esc(d.dns[0]) : ""}</div></div>
+        <div class="dstat"><div class="k">Connected for</div><div class="v" id="dUp">${fmtDur(since(d.connected_since))}</div>
+          <div class="s">since ${esc(fmtTime(d.connected_since))}</div></div>
+        <div class="dstat"><div class="k"><span class="sw dl"></span>Download</div><div class="v">${fmtRate(r.rx)}</div>
+          <div class="s">${fmtBytes(ss.rx)} this session</div></div>
+        <div class="dstat"><div class="k"><span class="sw ul"></span>Upload</div><div class="v">${fmtRate(r.tx)}</div>
+          <div class="s">${fmtBytes(ss.tx)} this session</div></div>
+      </div>
+      <div class="chartbox">
+        <div class="chart-h"><b>Throughput, last 3 minutes</b>
+          <span class="legend"><span><i class="sw dl"></i>Download</span><span><i class="sw ul"></i>Upload</span></span></div>
+        <div class="plot" id="plot" role="img"></div>
+        <div class="xaxis"><span>3 min ago</span><span>now</span></div>
+      </div>
+    </div>${usageRow(d.usage)}`;
+    renderChart(d.history || []);
+  } else if (d.state === "needs_setup") {
+    box.innerHTML = `<div class="dempty warn"><div class="ic">${icon("gear")}</div><div>
+      <b>One-time setup needed</b><span>The PPP dialer has to run as root. In Terminal, in the zte-modem folder, run this and enter your password:</span><br>
+      <span class="cmd">sudo ./install-ppp-helper.sh<button class="btn icon" id="copyCmd" data-tip="Copy">${icon("copy")}</button></span></div></div>`;
+  } else if (d.state === "off") {
+    box.innerHTML = `<div class="dempty"><div class="ic">${icon("data")}</div><div style="flex:1">
+      <b>Mobile data is off</b><span>${d.down_since ? `Off for <span id="dDown">${fmtDur(since(d.down_since))}</span>. ` : ""}Turn it on to use the stick as this Mac's internet connection.</span>
+      ${d.helper_installed === false ? `<br><span class="muted" style="font-size:13px">First, a one-time setup: in Terminal, in the zte-modem folder, run</span><br><span class="cmd">sudo ./install-ppp-helper.sh<button class="btn icon" id="copyCmd" data-tip="Copy">${icon("copy")}</button></span>` : ""}</div>
+      ${d.helper_installed === false ? "" : `<button class="btn primary data-toggle">Turn on</button>`}</div>${(d.usage?.total?.rx || d.usage?.total?.tx) ? usageRow(d.usage) : ""}`;
+  } else {
+    box.innerHTML = `<div class="dempty warn"><div class="ic"><span class="spin" style="width:22px;height:22px"></span></div><div>
+      <b>${esc(label)}…</b><span>${esc(d.message || "")}${d.down_since ? ` · offline for <span id="dDown">${fmtDur(since(d.down_since))}</span>` : ""}</span></div></div>
+      ${(d.usage?.total?.rx || d.usage?.total?.tx) ? usageRow(d.usage) : ""}`;
+  }
+}
+
+function renderChart(hist) {
+  const el = $("#plot"); if (!el) return;
+  const end = hist.length ? hist[hist.length - 1][0] : Date.now() / 1000, start = end - WINDOW;
+  const pts = hist.filter((p) => p[0] >= start);
+  const max = niceMax(Math.max(8000, ...pts.map((p) => Math.max(p[1], p[2]))));
+  const X = (t) => ((t - start) / WINDOW) * 1000, Y = (v) => 100 - (v / max) * 100;
+  const line = (i) => pts.map((p, k) => `${k ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[i]).toFixed(2)}`).join("");
+  const area = pts.length > 1 ? `${line(1)}L${X(pts[pts.length - 1][0]).toFixed(1)},100L${X(pts[0][0]).toFixed(1)},100Z` : "";
+  const peak = pts.reduce((m, p) => Math.max(m, p[1]), 0);
+  el.setAttribute("aria-label", `Download and upload speed over the last 3 minutes; download peak ${fmtRate(peak)}`);
+  el.innerHTML = `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+      <line class="gl" x1="0" x2="1000" y1="0" y2="0"/><line class="gl" x1="0" x2="1000" y1="50" y2="50"/><line class="gl" x1="0" x2="1000" y1="100" y2="100"/>
+      <path class="ar dl" d="${area}"/><path class="ln ul" d="${line(2)}"/><path class="ln dl" d="${line(1)}"/></svg>
+    <span class="ymax">${fmtRate(max)}</span>${pts.length < 2 ? `<span class="ymax" style="top:50%;left:50%;transform:translate(-50%,-50%)">Collecting samples…</span>` : ""}
+    <div class="xh"></div><div class="dot dl"></div><div class="dot ul"></div><div class="ptip"></div>`;
+  plotState = { pts, X, Y };
+  if (hoverFrac != null) showHover(hoverFrac);
+}
+
+function showHover(frac) {
+  const el = $("#plot"); if (!el || !plotState || !plotState.pts.length) return;
+  const { pts, X, Y } = plotState, w = el.clientWidth, h = el.clientHeight;
+  const target = frac * 1000;
+  const p = pts.reduce((a, b) => (Math.abs(X(b[0]) - target) < Math.abs(X(a[0]) - target) ? b : a));
+  const x = (X(p[0]) / 1000) * w;
+  const xh = el.querySelector(".xh"), tip = el.querySelector(".ptip");
+  xh.style.display = "block"; xh.style.left = x + "px";
+  [["dl", 1], ["ul", 2]].forEach(([c, i]) => { const d = el.querySelector(".dot." + c); d.style.display = "block"; d.style.left = x + "px"; d.style.top = (Y(p[i]) / 100) * h + "px"; });
+  tip.innerHTML = `${new Date(p[0] * 1000).toLocaleTimeString()}<br><span class="sw dl"></span>Download ${fmtRate(p[1])}<br><span class="sw ul"></span>Upload ${fmtRate(p[2])}`;
+  tip.style.display = "block";
+  const tw = tip.offsetWidth;
+  tip.style.left = (x + 12 + tw > w ? x - 12 - tw : x + 12) + "px";
+}
+$("#dataCard").addEventListener("mousemove", (e) => {
+  const el = e.target.closest("#plot");
+  if (!el) { if (hoverFrac != null) { hoverFrac = null; renderChart(dataLink?.history || []); } return; }
+  const r = el.getBoundingClientRect();
+  hoverFrac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  showHover(hoverFrac);
+});
+$("#dataCard").addEventListener("mouseleave", () => { hoverFrac = null; renderChart(dataLink?.history || []); });
+
+async function loadData() {
+  try { renderData(await api("/api/data")); dataAt = Date.now(); } catch (e) { /* the status poll reports errors */ }
+}
+async function setData(on) {
+  if (on && !confirm("Turn on mobile data?\n\nThe stick becomes this Mac's internet connection: all traffic goes over it and uses your mobile data. It stays on, and reconnects by itself, until you turn it off.")) return;
+  try { renderData(await api("/api/data", { method: "POST", body: JSON.stringify({ on }) })); dataAt = Date.now(); toast(on ? "Mobile data on: dialing…" : "Mobile data off"); }
+  catch (e) { toast(e.message, "bad"); }
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".data-toggle")) { e.preventDefault(); setData(!(dataLink && dataLink.wanted)); }
+  if (e.target.closest("#copyCmd")) navigator.clipboard.writeText("sudo ./install-ppp-helper.sh").then(() => toast("Copied"));
+});
+setInterval(() => {  // live clocks between polls
+  const up = $("#dUp"), down = $("#dDown");
+  if (up && dataLink?.connected_since) up.textContent = fmtDur(since(dataLink.connected_since));
+  if (down && dataLink?.down_since) down.textContent = fmtDur(since(dataLink.down_since));
+}, 1000);
+
+/* ================================================================ storage */
+let card = null, cwd = "/", listing = null, showHidden = false;
+const uploads = [];
+const KINDS = [[/\.(jpe?g|png|gif|webp|bmp|heic|tiff?)$/i, "image", "image"], [/\.(mp3|m4a|aac|wav|amr|ogg|flac|wma)$/i, "audio", "music"],
+  [/\.(mp4|mov|3gp|avi|mkv|webm|m4v)$/i, "video", "film"], [/\.(zip|rar|7z|gz|tgz|tar|bz2)$/i, "archive", "archive"],
+  [/\.(pdf|docx?|xlsx?|pptx?|txt|md|csv|rtf|odt|vcf)$/i, "doc", "file"], [/\.(apk|exe|dmg|pkg|jar|msi)$/i, "app", "archive"]];
+const kindOf = (e) => (e.dir ? ["folder", "folder"] : (KINDS.find(([re]) => re.test(e.name)) || [0, "file", "file"]).slice(1));
+const PREVIEWABLE = /\.(jpe?g|png|gif|webp|bmp)$/i;
+const joinPath = (dir, name) => (dir === "/" ? "" : dir) + "/" + name;
+const fileUrl = (path, preview) => `/api/storage/download?path=${encodeURIComponent(path)}${preview ? "&preview=1" : ""}${token ? "&token=" + encodeURIComponent(token) : ""}`;
+
+async function loadStorage(force) {
+  let info;
+  try { info = await api("/api/storage" + (force ? "?fresh=1" : "")); } catch (e) { info = { state: "error", message: e.message }; }
+  const changed = !card || card.state !== info.state || card.mount !== info.mount;
+  card = info;
+  if (info.state === "ready" && (changed || force)) return loadDir(changed ? "/" : cwd);
+  if (info.state !== "ready") listing = null;
+  renderStorage();
+}
+async function loadDir(path) {
+  try {
+    listing = await api(`/api/storage/files?path=${encodeURIComponent(path)}${showHidden ? "&hidden=1" : ""}`);
+    cwd = listing.path; card = listing.card;
+  } catch (e) {
+    toast(e.message, "bad");
+    if (path !== "/") return loadDir("/");
+    listing = null;
+  }
+  renderStorage();
+}
+
+const STORAGE_EMPTY = {
+  no_card: ["No memory card", "Put a microSD card into the stick's card slot. It should show up here within a few seconds; if it doesn't, restart the modem in Settings.", ""],
+  no_reader: ["Modem not connected", "The memory card is read through the stick, so plug the stick in first.", ""],
+  unmounted: ["Card not mounted", "The card is in the stick but macOS hasn't mounted it.", `<button class="btn primary" id="mountBtn">Mount card</button>`],
+  unreadable: ["Can't read this card", "macOS doesn't recognise its file system. Format it as FAT32 or exFAT in Disk Utility (this erases the card), then put it back.", ""],
+  error: ["Storage unavailable", "", ""],
+};
+
+function renderStorage() {
+  const c = card || {};
+  if (c.state !== "ready") {
+    const [title, text, action] = STORAGE_EMPTY[c.state] || STORAGE_EMPTY.error;
+    $("#fhead").innerHTML = "";
+    $("#fbody").innerHTML = `<div class="empty" style="padding:56px 20px"><div class="sdart lg off" style="margin:0 auto 16px"></div>
+      <b>${title}</b>${esc(text || c.message || "")}${action ? `<div style="margin-top:16px">${action}</div>` : ""}</div>`;
+    return;
+  }
+  const pct = c.total ? Math.round((c.used / c.total) * 100) : 0;
+  const ro = c.writable === false;
+  $("#fhead").innerHTML = `<div class="sdart"></div>
+    <div class="cap"><div class="t">${esc(c.name || "Memory card")}${ro ? `<span class="chip warn">Read-only</span>` : ""}${c.test_folder ? `<span class="chip" data-tip="Started with --storage-dir">Test folder</span>` : ""}</div>
+      <div class="meter ${pct >= 95 ? "full" : pct >= 80 ? "hi" : ""}"><i style="width:${pct}%"></i></div>
+      <small>${fmtBytes(c.free)} free of ${fmtBytes(c.total)}${c.filesystem ? " · " + esc(c.filesystem) : ""}</small></div>
+    <div class="ftools">
+      ${ro ? "" : `<button class="btn primary" id="uploadBtn">${icon("upload")}Upload</button><button class="btn" id="mkdirBtn">${icon("folderPlus")}New folder</button>`}
+      <button class="btn icon" id="frefresh" data-tip="Refresh">${icon("refresh")}</button>
+      ${c.device ? `<button class="btn icon" id="ejectBtn" data-tip="Eject the card so it can be removed safely">${icon("eject")}</button>` : ""}
+    </div>`;
+  const parts = cwd.split("/").filter(Boolean);
+  let acc = "";
+  const crumbs = [`<a data-path="/" class="${parts.length ? "" : "cur"}">${esc(c.name || "Card")}</a>`].concat(parts.map((p, i) => {
+    acc += "/" + p;
+    return `<span class="sep">/</span><a data-path="${esc(acc)}" class="${i === parts.length - 1 ? "cur" : ""}">${esc(p)}</a>`;
+  }));
+  const entries = (listing && listing.entries) || [];
+  const rows = entries.map((e) => {
+    const [kind, ic] = kindOf(e), path = joinPath(cwd, e.name);
+    const nameEl = e.dir ? `<a data-path="${esc(path)}">${esc(e.name)}</a>`
+      : PREVIEWABLE.test(e.name) ? `<a data-preview="${esc(path)}">${esc(e.name)}</a>`
+        : `<a href="${fileUrl(path)}" download>${esc(e.name)}</a>`;
+    return `<tr data-name="${esc(e.name)}">
+      <td><div class="fname"><span class="ftype ${kind}">${icon(ic)}</span>${nameEl}</div></td>
+      <td class="sz">${e.dir ? "—" : fmtBytes(e.size)}</td>
+      <td class="dt" title="${esc(new Date(e.modified).toLocaleString())}">${esc(fmtTime(e.modified))}</td>
+      <td class="acts">${e.dir ? "" : `<a class="btn icon" href="${fileUrl(path)}" download data-tip="Download">${icon("download")}</a>`}
+        ${ro ? "" : `<button class="btn icon" data-act="ren" data-tip="Rename">${icon("edit")}</button><button class="btn icon" data-act="del" data-tip="Delete">${icon("trash")}</button>`}</td></tr>`;
+  }).join("");
+  $("#fbody").innerHTML = `<div class="crumbs">${crumbs.join("")}
+      <label><input type="checkbox" id="hiddenCb" ${showHidden ? "checked" : ""}>Show hidden files</label></div>
+    ${entries.length ? `<table class="ftable"><thead><tr><th>Name</th><th class="r">Size</th><th class="dt">Modified</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<div class="empty" style="padding:48px 20px"><div class="ic">${icon("folder")}</div><b>This folder is empty</b>${ro ? "" : "Drop files here, or use Upload."}</div>`}`;
+}
+
+/* ---- actions */
+async function storageAction(fn, okMsg) {
+  try { const r = await fn(); if (okMsg) toast(okMsg); return r; }
+  catch (e) { toast(e.message, "bad"); }
+  finally { await loadDir(cwd); }
+}
+$("#tab-storage").addEventListener("click", async (e) => {
+  const t = e.target;
+  const nav = t.closest("[data-path]");
+  if (nav) { e.preventDefault(); return loadDir(nav.dataset.path); }
+  const pv = t.closest("[data-preview]");
+  if (pv) { e.preventDefault(); return showPreview(pv.dataset.preview); }
+  const act = t.closest("[data-act]");
+  if (act) {
+    const name = act.closest("tr").dataset.name, path = joinPath(cwd, name);
+    const isDir = (listing.entries.find((x) => x.name === name) || {}).dir;
+    if (act.dataset.act === "ren") {
+      const nn = prompt(`Rename ${name} to:`, name);
+      if (nn && nn.trim() !== name) storageAction(() => api("/api/storage/rename", { method: "POST", body: JSON.stringify({ path, name: nn.trim() }) }), "Renamed");
+    } else if (confirm(isDir ? `Delete the folder ${name} and everything in it from the card?` : `Delete ${name} from the card?`)) {
+      storageAction(() => api(`/api/storage/files?path=${encodeURIComponent(path)}`, { method: "DELETE" }), "Deleted");
+    }
+    return;
+  }
+  if (t.closest("#uploadBtn")) return $("#fileInput").click();
+  if (t.closest("#frefresh")) return loadStorage(true);
+  if (t.closest("#mkdirBtn")) {
+    const n = prompt("New folder name:");
+    if (n && n.trim()) storageAction(() => api("/api/storage/mkdir", { method: "POST", body: JSON.stringify({ path: cwd, name: n.trim() }) }), "Folder created");
+    return;
+  }
+  if (t.closest("#ejectBtn")) {
+    if (uploads.some((u) => u.state === "uploading") && !confirm("An upload is still running. Eject anyway?")) return;
+    try { card = await api("/api/storage/eject", { method: "POST" }); toast("Card ejected: safe to remove"); } catch (err) { toast(err.message, "bad"); }
+    return loadStorage(true);
+  }
+  if (t.closest("#mountBtn")) {
+    try { await api("/api/storage/mount", { method: "POST" }); } catch (err) { toast(err.message, "bad"); }
+    return loadStorage(true);
+  }
+});
+$("#tab-storage").addEventListener("change", (e) => {
+  if (e.target.id === "hiddenCb") { showHidden = e.target.checked; loadDir(cwd); }
+  if (e.target.id === "fileInput") { enqueue([...e.target.files]); e.target.value = ""; }
+});
+
+/* ---- uploads */
+function enqueue(files) {
+  if (!card || card.state !== "ready" || card.writable === false) return toast("The card isn't writable", "bad");
+  files.forEach((f) => uploads.push({ file: f, dir: cwd, loaded: 0, state: "queued", overwrite: false }));
+  renderUploads();
+  pumpUploads();
+}
+let uploading = false;
+async function pumpUploads() {
+  if (uploading) return;
+  const u = uploads.find((x) => x.state === "queued");
+  if (!u) return;
+  uploading = true;
+  u.state = "uploading"; renderUploads();
+  const r = await sendFile(u);
+  if (r.status === 409 && !u.overwrite && confirm(`${u.file.name} already exists on the card. Replace it?`)) {
+    u.overwrite = true; u.state = "queued";
+  } else if (r.status >= 200 && r.status < 300) {
+    u.state = "done";
+  } else {
+    u.state = "failed"; u.error = r.error || (r.status === 409 ? "skipped: already exists" : `error ${r.status}`);
+  }
+  uploading = false;
+  renderUploads();
+  if (u.dir === cwd && u.state === "done") loadDir(cwd);
+  if (u.state !== "queued") setTimeout(() => { const i = uploads.indexOf(u); if (i >= 0 && u.state === "done") { uploads.splice(i, 1); renderUploads(); } }, 5000);
+  pumpUploads();
+}
+function sendFile(u) {
+  return new Promise((resolve) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", `/api/storage/upload?path=${encodeURIComponent(u.dir)}&name=${encodeURIComponent(u.file.name)}${u.overwrite ? "&overwrite=1" : ""}`);
+    x.setRequestHeader("Content-Type", "application/octet-stream");
+    if (token) x.setRequestHeader("Authorization", "Bearer " + token);
+    const t0 = performance.now();
+    x.upload.onprogress = (ev) => { u.loaded = ev.loaded; u.rate = ev.loaded / ((performance.now() - t0) / 1000); renderUploads(); };
+    x.onload = () => { let err = null; try { err = JSON.parse(x.responseText).error; } catch (e) { /* not JSON */ } resolve({ status: x.status, error: err }); };
+    x.onerror = () => resolve({ status: 0, error: "connection to the service failed" });
+    x.send(u.file);
+  });
+}
+function renderUploads() {
+  const box = $("#uploads");
+  box.hidden = !uploads.length;
+  box.innerHTML = uploads.map((u) => {
+    const pct = u.state === "done" ? 100 : u.file.size ? Math.round((u.loaded / u.file.size) * 100) : 0;
+    const p = u.state === "queued" ? "Waiting" : u.state === "done" ? "Uploaded" : u.state === "failed" ? esc(u.error)
+      : `${pct}% · ${fmtBytes(u.loaded)} of ${fmtBytes(u.file.size)}${u.rate ? ` · ${fmtBytes(u.rate)}/s` : ""}`;
+    return `<div class="upl ${u.state}"><span class="n">${icon("upload")} ${esc(u.file.name)}</span><span class="p">${p}</span>
+      <div class="meter"><i style="width:${pct}%"></i></div></div>`;
+  }).join("") + (uploads.some((u) => u.state === "failed") ? `<div><button class="btn" id="clearUploads">Clear list</button></div>` : "");
+}
+$("#uploads").addEventListener("click", (e) => {
+  if (e.target.closest("#clearUploads")) { for (let i = uploads.length - 1; i >= 0; i--) if (["done", "failed"].includes(uploads[i].state)) uploads.splice(i, 1); renderUploads(); }
+});
+const filesBox = $("#files");
+filesBox.addEventListener("dragover", (e) => {
+  if (!card || card.state !== "ready" || card.writable === false || !e.dataTransfer.types.includes("Files")) return;
+  e.preventDefault(); filesBox.classList.add("drag");
+});
+filesBox.addEventListener("dragleave", (e) => { if (!filesBox.contains(e.relatedTarget)) filesBox.classList.remove("drag"); });
+filesBox.addEventListener("drop", (e) => {
+  e.preventDefault(); filesBox.classList.remove("drag");
+  const items = [...e.dataTransfer.items].filter((i) => i.kind === "file");
+  const files = items.filter((i) => !(i.webkitGetAsEntry && i.webkitGetAsEntry()?.isDirectory)).map((i) => i.getAsFile()).filter(Boolean);
+  if (files.length < items.length) toast("Folders aren't uploaded; drop the files inside them instead");
+  if (files.length) enqueue(files);
+});
+
+/* ---- image preview */
+function showPreview(path) {
+  const name = path.split("/").pop();
+  const lb = $("#lightbox");
+  lb.innerHTML = `<figure><img src="${fileUrl(path, true)}" alt="${esc(name)}">
+    <figcaption>${esc(name)} <a class="btn" href="${fileUrl(path)}" download>${icon("download")}Download</a><button class="btn" id="lbClose">Close</button></figcaption></figure>`;
+  lb.hidden = false;
+}
+$("#lightbox").addEventListener("click", (e) => { if (e.target.id === "lightbox" || e.target.closest("#lbClose")) $("#lightbox").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#lightbox").hidden = true; });
+setInterval(() => { if (!document.hidden && currentTab === "storage") loadStorage(false); }, 3000);
 
 /* ================================================================ messages */
 let msgs = [], msgSig = "", selected = null, lastThreadLen = 0;
@@ -1125,6 +1625,7 @@ function renderSettings() {
   $("#opMode").innerHTML = `<span class="chip ${s.operator_selection === "auto" ? "ok" : "warn"}">${s.operator_selection === "auto" ? "Automatic" : "Manual"}${net.operator ? " · " + esc(net.operator) : ""}</span>`;
   $("#radioSw").classList.toggle("on", !!s.radio);
   if (document.activeElement !== $("#smsc")) $("#smsc").value = s.smsc || "";
+  renderOwnNumber();
 }
 
 function toggleCreds() {
@@ -1207,6 +1708,24 @@ $("#radioSw").addEventListener("click", () => {
   settingsAction(() => api("/api/settings/radio", { method: "POST", body: JSON.stringify({ on }) }), on ? "Radio on" : "Radio off")
     .finally(() => { $("#radioSw").disabled = false; });
 });
+function renderOwnNumber() {
+  const sim = status.sim || {};
+  if (document.activeElement !== $("#ownNum")) $("#ownNum").value = sim.number || "";
+  $("#ownWhere").textContent = !sim.number ? "Not set." : sim.number_source === "mac"
+    ? "Saved on this Mac: this SIM doesn't allow storing its own number." : "Stored on the SIM.";
+}
+$("#ownForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const number = $("#ownNum").value.trim();
+  if (number && !/^\+?[\d\s()-]{3,24}$/.test(number)) { toast("Enter digits only, optionally starting with +", "bad"); return; }
+  if (!number && !confirm("Remove the stored SIM number?")) return;
+  settingsAction(() => api("/api/settings/own-number", { method: "POST", body: JSON.stringify({ number }) }),
+    (r) => !r.number ? "SIM number removed" : r.saved_on === "sim" ? "Number saved on the SIM" : `Saved on this Mac (the SIM refused: ${r.sim_error})`);
+});
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-focus]");
+  if (a) setTimeout(() => { const el = document.getElementById(a.dataset.focus); el?.scrollIntoView({ block: "center" }); el?.focus(); }, 50);
+});
 $("#smscForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const number = $("#smsc").value.trim();
@@ -1244,6 +1763,8 @@ renderRecent();
 loadStatus();
 loadMessages();
 setInterval(loadStatus, 10000);
+loadData();
+setInterval(() => { if (!document.hidden && (currentTab === "dashboard" || currentTab === "settings")) loadData(); }, 2000);
 setInterval(loadMessages, 15000);
 setInterval(() => { if (status.updated_at) $("#updated").textContent = `Updated ${ago(status.updated_at)}`; }, 5000);
 </script>

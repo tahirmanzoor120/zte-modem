@@ -12,6 +12,7 @@ import usb.util
 
 from . import modeswitch, pdu, transport
 from .at import ATChannel, ATTimeout, ModemGone
+from .ppp import DataLink
 from .store import Store, now_iso
 
 log = logging.getLogger("zte.service")
@@ -87,6 +88,7 @@ class ModemService:
         self._sms_lock = threading.Lock()
         self._ussd_lock = threading.Lock()
         self._net_lock = threading.Lock()
+        self._phonebook_lock = threading.Lock()
         self._ussd_waiter = None
         self._ussd_session_open = False
         self._sim_info = {}
@@ -97,15 +99,19 @@ class ModemService:
         self._thread = None
         self._reboot_started = None
         self._reboot_dropped = False
+        self._dev = None
+        self.data = DataLink(self, store)
 
     # ------------------------------------------------------------ lifecycle
     def start(self):
         self._thread = threading.Thread(target=self._run, name="modem", daemon=True)
         self._thread.start()
+        self.data.start()
 
     def stop(self):
         self._stop.set()
         self._refresh_now.set()
+        self.data.stop()  # hang up first, so the Mac's routes and DNS are restored
         if self._thread:
             self._thread.join(timeout=5)
         self._disconnect()
@@ -168,7 +174,9 @@ class ModemService:
             self._sleep(3)
 
     def _connect(self, dev):
-        self.port = transport.open_at_port(dev, self.iface)
+        held = self.data.iface_in_use if self.data.holds(dev) else None
+        self.port = transport.open_at_port(dev, self.iface, exclude={held} if held is not None else ())
+        self._dev = dev
         self.chan = ATChannel(self.port, self._on_urc)
         for cmd in ("ATE0", "AT+CMEE=2", "AT+CREG=2"):
             self._at(cmd)
@@ -182,7 +190,7 @@ class ModemService:
 
     def _disconnect(self):
         chan, port = self.chan, self.port
-        self.chan = self.port = None
+        self.chan = self.port = self._dev = None
         self._sms_ready = False
         self._sim_info = {}
         with self._lock:
@@ -191,7 +199,10 @@ class ModemService:
             chan.close()
         if port:
             try:
-                port.close()
+                if self.data.holds(port.dev):
+                    port.release()  # the data link still uses this device: keep it open
+                else:
+                    port.close()
             except Exception:
                 pass
 
@@ -215,6 +226,21 @@ class ModemService:
                 self._refresh_now.clear()
                 last_status = 0.0
 
+    # ------------------------------------------------------------ data link hooks
+    def data_device(self):
+        """(usb device, AT interface) when the modem is ready for the data link to dial, else None."""
+        with self._lock:
+            ready = self.state == "connected" and self.chan is not None and self.chan.alive and self._dev is not None
+            return (self._dev, self.port.iface) if ready else None
+
+    def uses_device(self, dev):
+        return dev is not None and dev is self._dev
+
+    def set_mobile_data(self, on):
+        snap = self.data.set_wanted(on)
+        self._refresh_now.set()
+        return snap
+
     # ------------------------------------------------------------ AT helpers
     def _at(self, cmd, timeout=10.0, data=None):
         chan = self.chan
@@ -236,10 +262,18 @@ class ModemService:
         r = self._at("AT+CRSM=176,12258,0,0,10")  # EF_ICCID
         f = fields(r.value("+CRSM")) if r.ok else []
         sim["iccid"] = pdu.decode_semi_octets(bytes.fromhex(f[2])) if len(f) >= 3 and f[0] == "144" and f[2] else None
+        sim["number"] = self._read_own_number()
+        sim["number_source"] = "sim" if sim["number"] else None
+        if not sim["number"]:
+            saved = self.store.get_setting("own_number")
+            if saved and saved.get("iccid") == sim["iccid"]:  # only for the SIM it was saved for
+                sim["number"], sim["number_source"] = saved["number"], "mac"
+        return sim
+
+    def _read_own_number(self):
         r = self._at("AT+CNUM")
         f = fields(r.value("+CNUM")) if r.ok else []
-        sim["number"] = f[1] if len(f) >= 2 and f[1] else None
-        return sim
+        return f[1] if len(f) >= 2 and f[1] else None
 
     def refresh_status(self):
         st = {}
@@ -307,6 +341,7 @@ class ModemService:
                 "service": {"state": self.state, "message": self.state_message, "since": self.state_since},
                 "device": dict(self.info) if self.chan else {},
                 **{k: v for k, v in self.status.items()},
+                "data_link": self.data.snapshot(),
             }
 
     # ------------------------------------------------------------ SMS
@@ -520,6 +555,8 @@ class ModemService:
 
     def test_data(self):
         """Open a data session on the APN to prove it works, report the IP, then close it again."""
+        if self.data.active:
+            raise ModemError("Mobile data is on, which already uses the APN; turn it off to run the test")
         with self._net_lock:
             r = self._at("AT+CGACT=1,1", timeout=90)
             if not r.ok:
@@ -580,6 +617,44 @@ class ModemService:
         log.info("radio %s", "on" if on else "off (airplane mode)")
         self._refresh_now.set()
         return {"radio": bool(on)}
+
+    def set_own_number(self, number):
+        """Store the SIM's own phone number in its "ON" (own numbers) list, where AT+CNUM and phones
+        read it. If the SIM refuses (some operators lock that list), keep it on this Mac instead.
+        An empty number clears it from both places."""
+        number = number.strip()
+        n = pdu.normalize_number(number) if number else ""
+        if n and not n.lstrip("+").isdigit():
+            raise ValueError("a phone number may only contain digits and a leading +")
+        iccid = (self._sim_info or {}).get("iccid") or self._read_sim_info().get("iccid")
+        with self._phonebook_lock:
+            sim_error = None
+            r = self._at('AT+CPBS="ON"')
+            try:
+                if not r.ok:
+                    sim_error = r.error or r.final
+                elif n:
+                    r = self._at(f'AT+CPBW=1,"{n}",{145 if n.startswith("+") else 129},"My number"')
+                    sim_error = None if r.ok else (r.error or r.final)
+                else:
+                    r = self._at("AT+CPBW=1")
+                    sim_error = None if r.ok or "not found" in (r.error or "") else (r.error or r.final)
+            finally:
+                self._at('AT+CPBS="SM"')
+            on_sim = self._read_own_number()
+        if n and sim_error is None and on_sim != n:
+            sim_error = f"the SIM reports {on_sim or 'no number'} after writing"
+        if n and sim_error:
+            self.store.set_setting("own_number", {"number": n, "iccid": iccid})
+            where = "mac"
+        else:
+            self.store.set_setting("own_number", None)
+            where = "sim" if n else None
+        log.info("own number %s (%s)", "cleared" if not n else "saved", where or "-")
+        with self._lock:
+            self._sim_info = {}  # re-read on the next status poll
+        self._refresh_now.set()
+        return {"number": n or None, "saved_on": where, "sim_error": sim_error}
 
     def set_smsc(self, number):
         n = pdu.normalize_number(number)
